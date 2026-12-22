@@ -10,7 +10,7 @@ APP=build/RideGauge.app
 rm -rf $APP && mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
 cp $BIN/RideGaugeApp $APP/Contents/MacOS/RideGauge
 cp $BIN/ridegauge $APP/Contents/Resources/ridegauge-cli
-[ -f docs/Guide.html ] && cp docs/Guide.html $APP/Contents/Resources/ && cp -R docs/images $APP/Contents/Resources/
+scripts/docs.sh >/dev/null; cp docs/Guide.html $APP/Contents/Resources/ && cp -R docs/images $APP/Contents/Resources/
 swift scripts/icon.swift build/icon.iconset && iconutil -c icns build/icon.iconset -o $APP/Contents/Resources/RideGauge.icns && rm -rf build/icon.iconset
 cat > $APP/Contents/Info.plist <<P
 <?xml version="1.0" encoding="UTF-8"?>

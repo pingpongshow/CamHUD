@@ -82,6 +82,8 @@ func run() async throws {
         if d.recording.startDate == nil { note("Note: this file has no clock time, so the GPX starts in 1970.") }
         print("Saved \(d.track.times.count) points in \(f[1].path)")
 
+    case "reference": try Reference.write(try positional(["<docs folder>"])[0])
+
     case "presets": Preset.all.forEach { print("\($0.name): \($0.about)") }
 
     case "burn", "render", "picture":

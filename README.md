@@ -1,38 +1,42 @@
 # RideGauge
 
-Puts the GPS speed recorded inside GoPro clips onto the video as a live gauge. For macOS 14 or later.
+Live gauges on your action videos, from the data your camera or logger recorded. A free, native Mac app.
 
-**Early stage.** It reads GoPro data, exports it as CSV and draws one speed gauge from the command line. It has been tested with generated clips, not yet with real camera footage.
+![The editor](docs/images/editor.png)
 
-## Build
+- **102 gauges in 24 styles**: speed, route, maps, laps, heart rate, power, lean, G-force, engine, flight, diving and more
+- **23 ready-made layouts** for cycling, moto, cars, drones, flying, sailing, snow, diving and eFoil
+- **Reads** GoPro, Insta360 and DJI video, and FIT, GPX, TCX, KML, CSV, NMEA, IGC, VBO, SRT and JSON
+- **Lines up** separate logs by comparing speeds, or by clock
+- **Exports** HEVC, H.264, or gauges on a transparent background for your editor
+- **Private**: no account and no tracking
 
-```bash
-swift build -c release
-```
+![Styles](docs/images/all-styles.png)
 
-## Use
+## Get started
 
-```bash
-.build/release/ridegauge info clip.mp4
-.build/release/ridegauge csv clip.mp4 -o data
-.build/release/ridegauge burn clip.mp4 result.mp4 --unit mph
-```
-
-Run `ridegauge help` for all options. No clip to hand? `ridegauge demo test.mp4` makes one with known speeds.
-
-## Layout
-
-| Module | Purpose |
-|---|---|
-| `TelemetryKit` | Reads files into timed data streams |
-| `GaugeKit` | Draws gauges |
-| `RenderKit` | Combines video and gauges, and exports |
-| `TelemetryFixtures` | Generates test clips |
-
-## Tests
+You need macOS 15 or later and Xcode 16 or later.
 
 ```bash
-swift test
+scripts/make-app.sh
+open build/RideGauge.app
 ```
 
-Licence: MIT. Not affiliated with GoPro.
+No clip to hand? Choose **Try the demo ride**.
+
+## Documentation
+
+- [Guide](docs/guide.md): how to use everything, shortcuts, privacy, problems
+- [Gauges, styles and settings](docs/gauges.md)
+- [Layouts](docs/layouts.md)
+- [Cameras and data files](docs/data-files.md)
+- [Features and how they were checked](docs/FEATURES.md)
+- [Building and changing it](docs/development.md)
+
+## Status
+
+Tested with made clips and files whose correct answers are known. **It hasn't been tested with real camera footage yet.** See [what was checked](docs/FEATURES.md).
+
+The flight instruments are for looks. Their coloured arcs aren't any aircraft's real limits. Don't use RideGauge for navigation or safety.
+
+MIT licence. Not affiliated with any camera, watch or board maker.

@@ -90,6 +90,22 @@ final class ExportTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).count, 30)
     }
 
+    /// Short music repeats to the end over a silenced clip, and another video plays inside a gauge.
+    func testMusicAndVideoInPicture() async throws {
+        let source = try await clip { $0.seconds = 6 }, wav = temp("wav"), out = temp(), rate = 48000.0
+        do { let f = try AVAudioFile(forWriting: wav, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16])
+            let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: 96000)!; b.frameLength = 96000; for i in 0..<96000 { b.floatChannelData![0][i] = Float(sin(Double(i) / rate * 880 * .pi) * 0.5) }; try f.write(from: b) }
+        var g = GaugeType.all.first { $0.name == "Video in picture" }!.make(); g.options.content = source.path; g.x = 0.75; g.y = 0.3
+        var l = await project([source], [g]); l.project.sound.path = wav.path; l.project.sound.clipVolume = 0; l.project.sound.volume = 1
+        _ = try await Exporter.export(l, l.project, to: out)
+        let asset = AVURLAsset(url: out), t = try await asset.loadTracks(withMediaType: .audio)[0], r = try AVAssetReader(asset: asset), o = AVAssetReaderTrackOutput(track: t, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false]); r.add(o); r.startReading()
+        var all: [Int16] = []; while let b = o.copyNextSampleBuffer(), let d = CMSampleBufferGetDataBuffer(b) { var x = [Int16](repeating: 0, count: CMBlockBufferGetDataLength(d) / 2); CMBlockBufferCopyDataBytes(d, atOffset: 0, dataLength: x.count * 2, destination: &x); all += x }
+        func level(_ a: Double, _ b: Double) -> Int { let n = Double(all.count) / 6; return all[Int(a * n)..<Int(b * n)].map { abs(Int($0)) }.max() ?? 0 }
+        XCTAssertGreaterThan(level(0.5, 1), 9000); XCTAssertGreaterThan(level(3, 3.5), 9000, "music should repeat"); XCTAssertLessThan(level(5.8, 5.95), 4000, "music should fade out")
+        let f = try await frames(out, every: 60).picked[1], sky = f.rgb(Int(0.75 * Double(f.w)), Int(0.2 * Double(f.h))), road = f.rgb(Int(0.75 * Double(f.w)), Int(0.42 * Double(f.h)))
+        XCTAssertGreaterThan(sky[2], road[2] + 30, "the small video shows its own ground above the main one's")
+    }
+
     func testUpsideDownClipIsTurnedUpright() async throws {
         let source = try await clip { $0.seconds = 2; $0.rotation = 180 }, out = temp(); var l = await project([source], [dial()]); l.project.export.format = .h264
         _ = try await Exporter.export(l, l.project, to: out)

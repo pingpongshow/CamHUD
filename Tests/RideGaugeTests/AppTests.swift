@@ -74,6 +74,14 @@ import TelemetryFixtures
         n.removeClip(b.path); await until("clip removed") { n.busy == nil && abs(n.duration - 6) < 0.1 }; n.undo(); await until("clip back") { n.busy == nil && abs(n.duration - 12) < 0.1 }
     }
 
+    /// One layout on many clips: each keeps its own data, and gauges it can't fill are left out.
+    func testManyClips() async throws {
+        let a = try await clip(3), b = try await clip(5), m = AppModel(); m.edit("layout") { Preset.all.first { $0.name == "Cycling" }!.apply(to: &$0) }
+        for c in [a, b] { var p = m.project; p.clips = [c.path]; p.sources = [SourceRef(kind: .clips, name: "Camera")]; m.jobs.append(ExportJob(name: c.lastPathComponent, url: temp("mp4"), loaded: nil, project: p)) }
+        m.run(); await until("both finish", 60) { m.jobs.allSatisfy { if case .done = $0.state { true } else { false } } }
+        for (j, s) in zip(m.jobs, [3.0, 5]) { let l = await LoadedProject.adding(clips: [j.url], to: Project()); XCTAssertEqual(l.timeline.duration, s, accuracy: 0.06) }
+    }
+
     func testBadFilesAreExplained() async throws {
         let m = AppModel(), j = temp("gpx"); try Data("nonsense".utf8).write(to: j); await m.addData(j); XCTAssertNotNil(m.message); XCTAssertTrue(m.project.sources.isEmpty)
         m.message = nil; let v = temp("mp4"); try Data("nonsense".utf8).write(to: v); await m.addClips([v]); XCTAssertNotNil(m.message); XCTAssertNil(m.busy)
