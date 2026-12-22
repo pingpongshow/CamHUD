@@ -12,7 +12,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "TelemetryKit"),
-        .target(name: "GaugeKit"),
+        .target(name: "GaugeKit", dependencies: ["TelemetryKit"]),
         .target(name: "RenderKit", dependencies: ["TelemetryKit", "GaugeKit"]),
         .target(name: "TelemetryFixtures"),
         .executableTarget(name: "ridegauge", dependencies: ["TelemetryKit", "GaugeKit", "RenderKit", "TelemetryFixtures"]),

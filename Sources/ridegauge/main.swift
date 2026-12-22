@@ -5,20 +5,24 @@ import TelemetryFixtures
 import TelemetryKit
 
 let usage = """
-RideGauge: put GoPro speed data on your video
+RideGauge: put ride data on your video
 
-  ridegauge info <clip>                    Show what data a clip contains
-  ridegauge csv <clip> [-o folder]         Save every data stream as CSV
-  ridegauge burn <clip> <output> [options] Draw a speed gauge on the video
+  ridegauge info <file>                    Show what data a clip or log contains
+  ridegauge csv <file> [-o folder]         Save every data stream as CSV
+  ridegauge gpx <file> <output.gpx>        Save the route as GPX
+  ridegauge burn <clip> <output> [options] Draw gauges on a video
+  ridegauge render <project> <output>      Export a project made in the app
+  ridegauge picture <project> <out.png> --at <seconds>
+  ridegauge presets                        List ready-made layouts
   ridegauge demo <output> [options]        Make a test clip with known speeds
 
 Burn options
-  --unit kmh|mph|kn|ms   default kmh
-  --max <number>         full-scale value, default chosen from the clip
-  --at <x,y>             gauge centre from the top left, 0 to 1, default 0.12,0.80
-  --size <number>        gauge height as a fraction of the picture, default 0.26
-  --codec hevc|h264      default hevc
-  --overwrite            replace an existing output file
+  --preset <name>          layout, default Basic
+  --data <file>            also use a GPX, FIT, CSV or other log
+  --units metric|imperial|nautical
+  --format hevc|h264|prores4444|hevcAlpha|png   default hevc
+  --from <seconds> --to <seconds>
+  --overwrite              replace an existing output file
 Demo options
   --seconds <n>  --4k  --gps5
 """
@@ -50,17 +54,17 @@ func run() async throws {
     words.removeFirst()
     switch command {
     case "info":
-        let r = try GoProReader.read(url: try positional(["<clip>"])[0])
-        print("Camera:  \(r.device)\nLength:  \(String(format: "%.1f", r.duration)) s")
-        if let d = r.startDate { print("Started: \(d.formatted(.iso8601)) (from GPS)") }
-        print("Data:")
+        let r = try TelemetryFile.read(url: try positional(["<file>"])[0])
+        print("Source:  \(r.device)\nLength:  \(String(format: "%.1f", r.duration)) s")
+        if let d = r.startDate { print("Started: \(d.formatted(.iso8601)) ") }
+        let d = DataSet(r); print("Can show: \(d.available.map { Metric.named($0).title }.joined(separator: ", "))"); print("Streams:")
         for s in r.streams { print("  \(s.id): \(s.count) samples, \(String(format: "%.1f", s.rate)) per second [\(s.channels.map(\.name).joined(separator: ", "))]") }
         r.warnings.forEach { print("Note: \($0)") }
 
     case "csv":
         let folder = try option("-o")
-        let input = try positional(["<clip>"])[0]
-        let r = try GoProReader.read(url: input)
+        let input = try positional(["<file>"])[0]
+        let r = try TelemetryFile.read(url: input)
         let out = folder.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? input.deletingPathExtension().appendingPathExtension("telemetry")
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         for s in r.streams {
@@ -70,29 +74,49 @@ func run() async throws {
         r.warnings.forEach { note("Note: \($0)") }
         print("Saved \(r.streams.count) file(s) in \(out.path)")
 
-    case "burn":
-        guard let unit = SpeedUnit(rawValue: try option("--unit") ?? "kmh") else { throw UsageError("--unit must be kmh, mph, kn or ms.") }
-        guard let codec = Exporter.Codec(rawValue: try option("--codec") ?? "hevc") else { throw UsageError("--codec must be hevc or h264.") }
-        let top = try number("--max", 1...100_000), size = try number("--size", 0.05...1), at = try option("--at"), overwrite = flag("--overwrite")
-        let files = try positional(["<clip>", "<output>"])
-        guard ["mp4", "mov"].contains(files[1].pathExtension.lowercased()) else { throw UsageError("The output name must end in .mp4 or .mov.") }
-        let r = try GoProReader.read(url: files[0])
-        r.warnings.forEach { note("Note: \($0)") }
-        guard var overlay = SpeedOverlay(recording: r, unit: unit) else { throw UsageError("This clip has no GPS speed to show.") }
-        if let top { overlay.gauge.maximum = top }
-        if let size { overlay.gauge.size = size }
-        if let at {
-            let p = at.split(separator: ",").compactMap { Double($0) }
-            guard p.count == 2, p.allSatisfy({ (0...1).contains($0) }) else { throw UsageError("--at needs two numbers from 0 to 1, like 0.12,0.80.") }
-            overlay.gauge.center = CGPoint(x: p[0], y: p[1])
+    case "gpx":
+        let f = try positional(["<file>", "<output.gpx>"]), d = DataSet(try TelemetryFile.read(url: f[0]))
+        guard d.track.times.count > 1 else { throw UsageError("This file has no route.") }
+        guard !FileManager.default.fileExists(atPath: f[1].path) else { throw UsageError("\(f[1].lastPathComponent) already exists.") }
+        try GPXExport.text(d, name: f[0].deletingPathExtension().lastPathComponent).write(to: f[1], atomically: true, encoding: .utf8)
+        if d.recording.startDate == nil { note("Note: this file has no clock time, so the GPX starts in 1970.") }
+        print("Saved \(d.track.times.count) points in \(f[1].path)")
+
+    case "presets": Preset.all.forEach { print("\($0.name): \($0.about)") }
+
+    case "burn", "render", "picture":
+        let overwrite = flag("--overwrite"), at = try number("--at", 0...1_000_000)
+        var loaded: LoadedProject, out: URL
+        if command == "burn" {
+            let name = try option("--preset") ?? "Basic", log = try option("--data"), units = try option("--units"), format = try option("--format"), a = try number("--from", 0...1_000_000), b = try number("--to", 0...1_000_000)
+            guard let preset = Preset.all.first(where: { $0.name.lowercased() == name.lowercased() }) else { throw UsageError("No preset called \(name). See: ridegauge presets") }
+            let f = try positional(["<clip>", "<output>"]); out = f[1]
+            loaded = await LoadedProject.adding(clips: [f[0]], to: Project())
+            if let log { loaded = try loaded.adding(data: URL(fileURLWithPath: (log as NSString).expandingTildeInPath)); note("Sync: \(loaded.project.sources.last!.syncNote)") }
+            preset.apply(to: &loaded.project)
+            if let units { guard let u = UnitSystem(rawValue: units) else { throw UsageError("--units must be metric, imperial or nautical.") }; loaded.project.look.units = u }
+            if let format { guard let x = ExportSettings.Format(rawValue: format) else { throw UsageError("Unknown format \(format).") }; loaded.project.export.format = x }
+            loaded.project.inPoint = a; loaded.project.outPoint = b
+            loaded.project.gauges = Preset.trimmed(loaded.project.gauges, for: loaded.environment(loaded.project))
+            loaded.data.values.forEach { $0.warnings.forEach { note("Note: \($0)") } }
+        } else {
+            let f = try positional(["<project>", "<output>"]); out = f[1]; loaded = await LoadedProject.load(try Project.open(f[0]))
         }
+        loaded.problems.forEach { note("Note: \($0)") }
+        if command == "burn", loaded.timeline.isBlank { throw ExportError.noVideo }
+        if command == "picture" {
+            guard overwrite || !FileManager.default.fileExists(atPath: out.path) else { throw ExportError.exists(out.lastPathComponent) }
+            let maps = MapStore(); let e = loaded.environment(loaded.project, map: maps); var q = loaded.project; q.inPoint = at ?? 0; q.outPoint = (at ?? 0) + 0.1; _ = e
+            if let s = await maps.prepare(q.gauges, loaded.environment(q, map: maps), canvas: loaded.size(q)) { note("Note: \(s)") }
+            try Exporter.png(try await Exporter.still(loaded, loaded.project, at: at ?? 0, maps: maps), to: out); print("Saved \(out.path)"); return
+        }
+        let ext = loaded.project.export.format.ext
+        guard ext.isEmpty || ext == out.pathExtension.lowercased() || (ext == "mp4" && out.pathExtension.lowercased() == "mov") else { throw UsageError("The output name must end in .\(ext).") }
         let tty = isatty(STDERR_FILENO) == 1
-        let result = try await Exporter.burn(input: files[0], output: files[1], overlay: overlay, codec: codec, overwrite: overwrite) { p in
-            if tty { FileHandle.standardError.write(Data(String(format: "\r%3.0f%%", p * 100).utf8)) }
-        }
+        let result = try await Exporter.export(loaded, loaded.project, to: out, overwrite: overwrite) { p in if tty { FileHandle.standardError.write(Data(String(format: "\r%3.0f%%", p * 100).utf8)) } }
         if tty { note("") }
         result.warnings.forEach { note("Note: \($0)") }
-        print("Saved \(files[1].path)\n\(Int(result.size.width))x\(Int(result.size.height)), \(result.frames) frames in \(String(format: "%.1f", result.seconds)) s (\(String(format: "%.0f", Double(result.frames) / result.seconds)) frames per second)")
+        print("Saved \(out.path)\n\(Int(result.size.width))x\(Int(result.size.height)), \(result.frames) frames in \(String(format: "%.1f", result.seconds)) s (\(String(format: "%.0f", Double(result.frames) / result.seconds)) frames per second)")
 
     case "demo":
         var o = GoProFixture.Options()
