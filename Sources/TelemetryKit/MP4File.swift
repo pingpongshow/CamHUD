@@ -29,16 +29,19 @@ public struct MP4File {
             var boxSize = UInt64(s32), header: UInt64 = 8
             if s32 == 1 { guard let s = head.u64(8) else { break }; boxSize = s; header = 16 }
             if s32 == 0 { boxSize = size - pos }
-            guard boxSize >= header else { throw TelemetryError.notMP4("bad '\(type)' section") }
+            guard boxSize >= header else {
+                if moov != nil { break }
+                throw TelemetryError.notMP4("bad '\(type)' section")
+            }
             if type == "ftyp" { sawFtyp = true }
             guard boxSize <= size - pos else {
                 throw sawFtyp ? TelemetryError.damaged("'\(type)' runs past the end of the file. The copy or recording may have been cut short.")
                               : TelemetryError.notMP4("unrecognised contents")
             }
-            if type == "moov" {
+            if type == "moov", moov == nil {
                 guard boxSize < 512 << 20 else { throw TelemetryError.damaged("index is implausibly large") }
                 moov = try Self.read(handle, pos + header, Int(boxSize - header))
-                break
+                break       // Insta360 appends its own data after this point
             }
             pos += boxSize
         }

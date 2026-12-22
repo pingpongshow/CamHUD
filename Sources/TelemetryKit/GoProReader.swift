@@ -86,7 +86,12 @@ public enum GoProReader {
                 // Keep anything numeric so nothing the camera recorded is hidden.
                 let name = meta("STNM")?.text ?? data.key
                 let unit = (meta("SIUN") ?? meta("UNIT"))?.text ?? ""
-                let ch = (0..<width).map { Channel(width == 1 ? data.key : "\(data.key) \($0 + 1)", unit) }
+                let known: [String: [Channel]] = [
+                    "ISOE": [Channel("iso", "")], "ISOG": [Channel("iso", "")], "WBAL": [Channel("white balance", "K")],
+                    "SHUT": [Channel("shutter", "s")], "GRAV": ["x", "y", "z"].map { Channel("gravity \($0)", "") },
+                ]
+                let ch = known[data.key].flatMap { $0.count == width ? $0 : nil }
+                    ?? (0..<width).map { Channel(width == 1 ? data.key : "\(data.key) \($0 + 1)", unit) }
                 for (i, r) in rows.enumerated() { append(prefix + data.key, name, ch, time(i), r, true) }
             }
         }
@@ -117,9 +122,11 @@ public enum GoProReader {
                 warnings.append("No GPS data. It may have been switched off, or this model has none (HERO12, for example).")
             }
             let sorted = clock.sorted()
-            return Recording(device: device ?? "GoPro" + (firmware.map { " (\($0))" } ?? ""), duration: duration, streams: out,
+            var r = Recording(device: device ?? "GoPro" + (firmware.map { " (\($0))" } ?? ""), duration: duration, streams: out,
                              startDate: sorted.isEmpty ? nil : Date(timeIntervalSince1970: sorted[sorted.count / 2]),
                              warnings: warnings)
+            r.isEmbedded = true
+            return r
         }
     }
 

@@ -68,6 +68,18 @@ public struct TelemetryStream: Sendable {
     }
 }
 
+/// Written values, such as a text column in a CSV.
+public struct TextStream: Sendable {
+    public let name: String
+    public var times: [Double] = []
+    public var values: [String] = []
+    public init(name: String) { self.name = name }
+    public func value(at t: Double) -> String? {
+        guard let i = times.lastIndex(where: { $0 <= t }) else { return nil }
+        return values[i]
+    }
+}
+
 /// Everything read from one file.
 public struct Recording: Sendable {
     public var device: String
@@ -76,25 +88,62 @@ public struct Recording: Sendable {
     /// UTC time at the first frame, when the source has a trustworthy clock.
     public var startDate: Date?
     public var warnings: [String]
+    public var texts: [TextStream] = []
+    /// True when times already line up with the video (data came from inside the clip).
+    public var isEmbedded = false
 
     public init(device: String, duration: Double, streams: [TelemetryStream], startDate: Date? = nil, warnings: [String] = []) {
         self.device = device; self.duration = duration; self.streams = streams
         self.startDate = startDate; self.warnings = warnings
     }
 
+    /// Clock time without a known zone. Shown to the user, never used to sync.
+    public var localStart: Date?
+
     public func stream(_ id: String) -> TelemetryStream? { streams.first { $0.id == id } }
+
+    public func shifted(by seconds: Double) -> Recording {
+        var r = self
+        r.streams = streams.map { s in
+            var n = TelemetryStream(id: s.id, name: s.name, channels: s.channels)
+            for i in 0..<s.count { n.append(time: s.times[i] + seconds, row: s.rows[i], valid: s.valid[i]) }
+            return n
+        }
+        r.texts = texts.map { var t = $0; t.times = t.times.map { $0 + seconds }; return t }
+        r.startDate = startDate?.addingTimeInterval(-seconds)
+        return r
+    }
+
+    /// Joins recordings from consecutive clips. `starts` are the video times where each begins.
+    public static func joined(_ parts: [(recording: Recording, start: Double)], duration: Double) -> Recording? {
+        guard var out = parts.first.map({ $0.recording.shifted(by: $0.start) }) else { return nil }
+        for p in parts.dropFirst() {
+            let r = p.recording.shifted(by: p.start)
+            for s in r.streams {
+                guard let i = out.streams.firstIndex(where: { $0.id == s.id && $0.channels == s.channels }) else { out.streams.append(s); continue }
+                for k in 0..<s.count where s.times[k] > (out.streams[i].times.last ?? -.infinity) {
+                    out.streams[i].append(time: s.times[k], row: s.rows[k], valid: s.valid[k])
+                }
+            }
+            for w in r.warnings where !out.warnings.contains(w) { out.warnings.append(w) }
+            if out.startDate == nil { out.startDate = r.startDate }
+        }
+        out.duration = duration
+        return out
+    }
 }
 
 public enum TelemetryError: LocalizedError, Equatable {
     case notMP4(String)
     case damaged(String)
     case noTelemetry(String)
+    case unsupported(String)
 
     public var errorDescription: String? {
         switch self {
         case .notMP4(let s): return "Not a readable MP4 or MOV file: \(s)"
         case .damaged(let s): return "The file looks damaged or incomplete: \(s)"
-        case .noTelemetry(let s): return s
+        case .noTelemetry(let s), .unsupported(let s): return s
         }
     }
 }
