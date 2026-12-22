@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 @MainActor let model = AppModel()
 
 final class Delegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ n: Notification) { if CommandLine.arguments.contains("--pictures") { PreviewView.usesTimer = true; NSApp.appearance = NSAppearance(named: .darkAqua) } }
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.regular); NSApp.activate(); NSWindow.allowsAutomaticWindowTabbing = false
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in MainActor.assumeIsolated { keys(e) } ? nil : e }
@@ -233,16 +234,21 @@ struct Layouts: View {
             func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
             @MainActor func shoot(_ name: String) { for w in NSApp.windows where w.isVisible && w.title != "Preview" && w.contentView != nil && !(w is NSPanel) { if let i = capture(w) { try? Exporter.png(i, to: folder.appendingPathComponent(name + ".png")) } } }
             await wait(1); NSApp.windows.first { $0.isVisible }?.setContentSize(NSSize(width: 1480, height: 860)); await wait(0.5); shoot("start")
-            if let i = CommandLine.arguments.firstIndex(of: "--open"), i + 1 < CommandLine.arguments.count { model.open([URL(fileURLWithPath: CommandLine.arguments[i + 1])]); await wait(4); model.time = 20 } else { model.demo(); await wait(3) }
+            if let i = CommandLine.arguments.firstIndex(of: "--open"), i + 1 < CommandLine.arguments.count { model.open([URL(fileURLWithPath: CommandLine.arguments[i + 1])]); await wait(4); model.time = 20; var bare = model.project; bare.gauges = []; PreviewView.still = try? await Exporter.still(model.loaded, bare, at: 20) } else { model.demo(); await wait(3) }
             await wait(1); model.selection = model.project.gauges.first?.id; await wait(1); shoot("editor")
             for p in AppModel.Panel.allCases { model.panel = p; await wait(0.8); shoot("panel-" + p.rawValue.lowercased()) }
+            @MainActor func sheet(_ name: String, _ v: some View, _ z: CGSize) async {
+                let w = NSWindow(contentRect: CGRect(origin: .zero, size: z), styleMask: [.titled], backing: .buffered, defer: false); w.isReleasedWhenClosed = false; w.contentView = NSHostingView(rootView: v.environmentObject(model).background(Color(nsColor: .windowBackgroundColor))); w.orderBack(nil); await wait(3)
+                if let c = w.contentView, let r = c.bitmapImageRepForCachingDisplay(in: c.bounds) { c.cacheDisplay(in: c.bounds, to: r); if let i = r.cgImage { try? Exporter.png(i, to: folder.appendingPathComponent(name + ".png")) } }; w.orderOut(nil)
+            }
+            await sheet("add-gauge", AddGauge(), CGSize(width: 880, height: 640)); await sheet("layouts", Layouts(), CGSize(width: 880, height: 640)); if let g = model.project.gauges.first { await sheet("styles", StylePicker(gauge: g) { _ in }, CGSize(width: 476, height: 640)) }
             model.play(); let a = model.time; await wait(2); print("played \(model.time - a) s in 2 s"); model.pause()
             NSApp.terminate(nil); exit(0)
         }
     }
+    /// Draws the window without needing it on screen.
     static func capture(_ w: NSWindow) -> CGImage? {
-        typealias F = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
-        guard let s = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
-        return unsafeBitCast(s, to: F.self)(.null, 8, UInt32(w.windowNumber), 1)?.takeRetainedValue()
+        guard let v = w.contentView?.superview, let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(v.bounds.width * 2), pixelsHigh: Int(v.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        r.size = v.bounds.size; w.displayIfNeeded(); v.cacheDisplay(in: v.bounds, to: r); return r.cgImage
     }
 }

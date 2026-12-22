@@ -18,7 +18,7 @@ let package = Package(
         .target(name: "TelemetryFixtures"),
         .executableTarget(name: "ridegauge", dependencies: ["TelemetryKit", "GaugeKit", "RenderKit", "TelemetryFixtures"]),
         .executableTarget(name: "RideGaugeApp", dependencies: ["TelemetryKit", "GaugeKit", "RenderKit"]),
-        .testTarget(name: "RideGaugeTests", dependencies: ["TelemetryKit", "GaugeKit", "RenderKit", "TelemetryFixtures"]),
+        .testTarget(name: "RideGaugeTests", dependencies: ["TelemetryKit", "GaugeKit", "RenderKit", "TelemetryFixtures", "RideGaugeApp"]),
     ],
     swiftLanguageModes: [.v5]
 )

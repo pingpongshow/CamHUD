@@ -27,7 +27,13 @@ final class PreviewView: NSView {
     required init?(coder: NSCoder) { nil }
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
-    override func viewDidMoveToWindow() { link?.invalidate(); link = nil; if window != nil { let l = displayLink(target: self, selector: #selector(refresh)); l.preferredFrameRateRange = .init(minimum: 24, maximum: 60, preferred: 60); l.add(to: .main, forMode: .common); link = l } }
+    /// Set when making pictures without a screen, where there's no display refresh to follow.
+    static var usesTimer = false
+    static var still: CGImage?
+    private var timer: Timer?
+    override func viewDidMoveToWindow() { link?.invalidate(); link = nil; timer?.invalidate(); timer = nil
+        if window != nil, Self.usesTimer { timer = Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }; return }
+        if window != nil { let l = displayLink(target: self, selector: #selector(refresh)); l.preferredFrameRateRange = .init(minimum: 24, maximum: 60, preferred: 60); l.add(to: .main, forMode: .common); link = l } }
 
     var canvasRect: CGRect {
         let c = model.canvas, b = bounds.insetBy(dx: editable ? 10 : 0, dy: editable ? 10 : 0), k = max(0.001, min(b.width / c.width, b.height / c.height))
@@ -46,6 +52,7 @@ final class PreviewView: NSView {
         still {
             if stage.frame != r { stage.frame = r; for l in [video, shadeLayer, gaugeLayer] as [CALayer] { l.frame = stage.bounds }; outline() }
             let shown = p.export.background == .video && !p.export.format.isTransparent
+            if Self.usesTimer { stage.contents = Self.still }
             video.isHidden = !shown; video.videoGravity = p.fill ? .resizeAspectFill : .resizeAspect
             stage.backgroundColor = shown || p.export.format.isTransparent ? (model.loaded.timeline.isBlank ? NSColor(srgbRed: 0.2, green: 0.25, blue: 0.29, alpha: 1).cgColor : .black) : p.export.background == .green ? RGBA(0, 1, 0).cg : p.export.background == .blue ? RGBA(0, 0, 1).cg : .black
             if drawers.map({ $0.0 != p.drawers || $0.1 != r.size }) ?? true { drawers = (p.drawers, r.size)

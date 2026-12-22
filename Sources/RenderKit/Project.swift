@@ -77,6 +77,10 @@ public struct Project: Codable, Hashable, Sendable {
     public static func open(_ url: URL) throws -> Project {
         do {
             var p = try Lenient.decode(try Data(contentsOf: url), over: Project(), elements: ["gauges": Lenient.template(Gauge()), "sources": Lenient.template(SourceRef())])
+            // Every gauge and source needs its own identity.
+            var seen = Set<UUID>()
+            for i in p.gauges.indices where !seen.insert(p.gauges[i].id).inserted { p.gauges[i].id = UUID() }
+            for i in p.sources.indices where !seen.insert(p.sources[i].id).inserted { p.sources[i].id = UUID() }
             // Files moved together with the project are found beside it.
             let folder = url.deletingLastPathComponent()
             func find(_ s: String) -> String { let q = folder.appendingPathComponent((s as NSString).lastPathComponent).path; return s.isEmpty || FileManager.default.fileExists(atPath: s) || !FileManager.default.fileExists(atPath: q) ? s : q }

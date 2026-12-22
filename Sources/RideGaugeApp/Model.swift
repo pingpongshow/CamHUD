@@ -123,7 +123,14 @@ struct ExportJob: Identifiable {
     func remove() { guard let g = selected, !g.locked else { return }; edit("Delete \(g.name)") { $0.gauges.removeAll { $0.id == g.id } } }
     func duplicate() { guard var g = selected else { return }; g.id = UUID(); g.x = min(g.x + 0.03, 0.97); g.y = min(g.y + 0.03, 0.97); edit("Duplicate \(g.name)") { $0.gauges.append(g) }; selection = g.id }
     func reorder(_ step: Int) { guard let s = selection else { return }; edit("Change order") { p in guard let i = p.gauges.firstIndex(where: { $0.id == s }) else { return }; let g = p.gauges.remove(at: i); p.gauges.insert(g, at: min(max(step == .max ? p.gauges.count : step == .min ? 0 : i + step, 0), p.gauges.count)) } }
-    func reset() { change("Reset gauge") { g in let old = g; guard let t = GaugeType.all.first(where: { $0.make().form == old.form && $0.make().metric == old.metric }) ?? GaugeType.all.first(where: { $0.make().form == old.form }) else { return }; g = t.make(); g.id = old.id; g.x = old.x; g.y = old.y; g.name = old.name; g.options.content = old.options.content; g.source = old.source } }
+    /// Back to how it was when added, in the same place and showing the same thing.
+    func reset() {
+        change("Reset gauge") { g in
+            let old = g, same = GaugeType.all.map { $0.make() }.filter { $0.form == old.form }
+            guard let t = same.first(where: { $0.name == old.name && $0.metric == old.metric && $0.style == old.style }) ?? same.first(where: { $0.metric == old.metric && $0.style == old.style }) ?? same.first else { return }
+            g = t; g.id = old.id; g.name = old.name; g.metric = old.metric; g.style = old.style; g.x = old.x; g.y = old.y; g.source = old.source; g.options.content = old.options.content
+        }
+    }
     func nudge(_ dx: Double, _ dy: Double) { change("Move gauge", key: "nudge") { if !$0.locked { $0.x = min(max($0.x + dx / self.canvas.width, 0), 1); $0.y = min(max($0.y + dy / self.canvas.height, 0), 1) } } }
     /// Moves the gauge into a corner or the middle, keeping a small margin.
     func place(_ h: Double, _ v: Double) {
@@ -280,7 +287,7 @@ struct ExportJob: Identifiable {
         }
         panel = .export; run()
     }
-    private func run() {
+    func run() {
         guard !jobs.contains(where: { if case .running = $0.state { return true }; return false }), let i = jobs.firstIndex(where: { $0.state == .waiting }) else { return }
         let j = jobs[i]; jobs[i].state = .running(0); pause()
         Task {

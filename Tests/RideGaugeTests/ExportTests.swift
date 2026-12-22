@@ -132,6 +132,7 @@ final class ExportTests: XCTestCase {
         let u = folder.appendingPathComponent("a.ridegauge"); try p.save(to: u); XCTAssertEqual(try Project.open(u), p)
         try SavedPatterns.save(p, name: "My/one", folder); XCTAssertEqual(SavedPatterns.names(folder), ["My-one"])
         var q = Project(); SavedPatterns.apply(try SavedPatterns.load("My-one", folder), to: &q); XCTAssertEqual(q.gauges.count, p.gauges.count); XCTAssertNil(q.gauges[0].data.start); XCTAssertNil(q.inPoint); XCTAssertEqual(q.look, p.look)
+        try Data(#"{"gauges":[{"name":"a"},{"name":"b"}],"sources":[{},{}]}"#.utf8).write(to: u); let bare = try Project.open(u); XCTAssertEqual(Set(bare.gauges.map(\.id)).count, 2); XCTAssertEqual(Set(bare.sources.map(\.id)).count, 2)
         try Data("junk".utf8).write(to: u); XCTAssertThrowsError(try Project.open(u))
     }
 
