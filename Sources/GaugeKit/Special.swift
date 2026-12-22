@@ -356,7 +356,8 @@ extension Artist {
                     for side in [-1.0, 1] {
                         if d > 0 { p.line(50 + side * 12, q, 50 + side * 27, q, 0.9 * thick, text) } else { for i in 0..<3 { p.line(50 + side * (12 + Double(i) * 5.4), q, 50 + side * (16 + Double(i) * 5.4), q, 0.9 * thick, text) } }      // dashed below the horizon
                         p.line(50 + side * 27, q, 50 + side * 27, q + tip, 0.9 * thick, text)
-                        if o.ticks.numbers { p.text("\(abs(d))", 50 + side * 32, q, 5, text) }
+                        let clear = min(max((41 - hypot(32, q - 50)) / 3, 0), 1)     // fade before the edge cuts a number
+                        if o.ticks.numbers, clear > 0 { p.text("\(abs(d))", 50 + side * 32, q, 5, text.opacity(clear)) }
                     }
                 } }
             }

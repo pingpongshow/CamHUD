@@ -1,4 +1,4 @@
-# Building and changing RideGauge
+# Building and changing CamHUD
 
 You need a Mac with macOS 15 or later and Xcode 16 or later. There are no other packages to install.
 
@@ -8,7 +8,7 @@ You need a Mac with macOS 15 or later and Xcode 16 or later. There are no other 
 scripts/make-app.sh
 ```
 
-This makes `build/RideGauge.app`. It's signed for your own Mac only. On another Mac, right-click it and choose Open the first time.
+This makes `build/CamHUD.app`. It isn't notarised by Apple. On another Mac, see [Opening it the first time](../README.md#opening-it-the-first-time).
 
 ```bash
 swift test
@@ -16,17 +16,17 @@ swift test
 
 ## Command line
 
-`ridegauge` does the same work without a window. It's also inside the app, at `Contents/Resources/ridegauge-cli`.
+`camhud` does the same work without a window. It's also inside the app, at `Contents/Resources/camhud-cli`.
 
 ```bash
-ridegauge info ride.mp4                                  # what's in a file
-ridegauge csv ride.mp4 -o data                           # every stream as CSV
-ridegauge gpx ride.mp4 ride.gpx                          # the route
-ridegauge burn ride.mp4 out.mp4 --preset Cycling --units imperial
-ridegauge burn ride.mp4 overlay.mov --format prores4444
-ridegauge render my.ridegauge out.mp4                    # a project made in the app
-ridegauge picture my.ridegauge frame.png --at 12.5
-ridegauge demo test.mp4 --seconds 60                     # a test clip with known speeds
+camhud info ride.mp4                                  # what's in a file
+camhud csv ride.mp4 -o data                           # every stream as CSV
+camhud gpx ride.mp4 ride.gpx                          # the route
+camhud burn ride.mp4 out.mp4 --preset Cycling --units imperial
+camhud burn ride.mp4 overlay.mov --format prores4444
+camhud render my.camhud out.mp4                       # a project made in the app
+camhud picture my.camhud frame.png --at 12.5
+camhud demo test.mp4 --seconds 60                     # a test clip with known speeds
 ```
 
 ## How it's put together
@@ -36,8 +36,8 @@ ridegauge demo test.mp4 --seconds 60                     # a test clip with know
 | `TelemetryKit` | Reads files into timed streams. Works out missing measurements, laps and sync. |
 | `GaugeKit` | Gauge settings and drawing. A gauge depends only on its settings and the time, so the preview and the export always match. |
 | `RenderKit` | Projects, layouts, maps and exporting |
-| `RideGaugeApp` | The window |
-| `ridegauge` | The command line |
+| `CamHUDApp` | The window |
+| `camhud` | The command line |
 | `TelemetryFixtures` | Makes test clips |
 
 ### Adding a measurement

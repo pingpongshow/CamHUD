@@ -87,7 +87,7 @@ public struct Project: Codable, Hashable, Sendable {
             p.clips = p.clips.map(find); for i in p.sources.indices { p.sources[i].path = find(p.sources[i].path) }; p.sound.path = find(p.sound.path)
             for i in p.gauges.indices where p.gauges[i].form == .image || p.gauges[i].form == .video || p.gauges[i].style == .image { p.gauges[i].options.content = find(p.gauges[i].options.content) }
             return p
-        } catch { throw TelemetryError.unsupported("\(url.lastPathComponent) isn't a RideGauge project, or it's damaged.") }
+        } catch { throw TelemetryError.unsupported("\(url.lastPathComponent) isn't a CamHUD project, or it's damaged.") }
     }
 }
 
@@ -233,7 +233,7 @@ public struct Timeline: @unchecked Sendable {
     /// Insta360 files are MP4s under another name, which the system won't open. A link with the right ending fixes that.
     static func playable(_ u: URL) -> URL {
         guard ["insv", "lrv", "360"].contains(u.pathExtension.lowercased()) else { return u }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("RideGauge-links"); try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CamHUD-links"); try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var h = 5381; for b in u.path.utf8 { h = h &* 33 &+ Int(b) }
         let l = folder.appendingPathComponent("\(UInt(bitPattern: h))-\(u.deletingPathExtension().lastPathComponent).mp4")
         if (try? FileManager.default.destinationOfSymbolicLink(atPath: l.path)) != u.path { try? FileManager.default.removeItem(at: l); try? FileManager.default.createSymbolicLink(at: l, withDestinationURL: u) }

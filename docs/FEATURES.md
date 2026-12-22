@@ -32,6 +32,7 @@
 | GoPro | Tested with made clips. Real footage not tested. |
 | Insta360, DJI, CAMM | Tested with made files. Real footage not tested. |
 | FIT, GPX, TCX, KML, CSV, NMEA, IGC, VBO, SRT | Tested with made files |
+| Garmin G1000 flight log | Tested with a made file. A real log, and other panels, not tested. |
 | Damaged files give a message, not a crash | Tested |
 | Flite share link | Link safety tested. Downloading a real ride not tested. |
 | Worked-out measurements on a known circle | Tested |

@@ -119,7 +119,7 @@ final class ExportTests: XCTestCase {
         for (target, force) in [(out, false), (source, true)] { do { _ = try await Exporter.export(l, l.project, to: target, overwrite: force); XCTFail("should refuse") } catch is ExportError {} }
         let stop = CancelFlag(); stop.cancel(); do { _ = try await Exporter.export(l, l.project, to: out, overwrite: true, cancel: stop); XCTFail("should stop") } catch is ExportError {}
         XCTAssertEqual(try Data(contentsOf: source), before); XCTAssertEqual(try Data(contentsOf: out), Data("keep".utf8))
-        XCTAssertFalse(try FileManager.default.contentsOfDirectory(atPath: out.deletingLastPathComponent().path).contains { $0.hasPrefix(".ridegauge") }, "leftover file")
+        XCTAssertFalse(try FileManager.default.contentsOfDirectory(atPath: out.deletingLastPathComponent().path).contains { $0.hasPrefix(".camhud") }, "leftover file")
     }
 
     func testPresetsFitTheirDataAndThePicture() throws {
@@ -133,7 +133,7 @@ final class ExportTests: XCTestCase {
             }
             for (i, a) in p.gauges.enumerated() { for b in p.gauges.dropFirst(i + 1) where a.size < 1 && b.size < 1 { let o = GaugeRenderer.frame(a, e, at: 60, canvas: size).intersection(GaugeRenderer.frame(b, e, at: 60, canvas: size)); XCTAssertLessThan(o.isNull ? 0 : o.width * o.height, 700, "\(p.name): \(a.name) covers \(b.name)") } }
         }
-        if let folder = ProcessInfo.processInfo.environment["RIDEGAUGE_SHEET"] {
+        if let folder = ProcessInfo.processInfo.environment["CAMHUD_SHEET"] {
             for p in Preset.all {
                 var q = Project(); p.apply(to: &q); q.export.background = .black
                 let env = GaugeEnvironment(sources: e.sources, look: q.look, laps: e.laps, range: 0...180, media: GaugeTests.TestMedia()), c = Painter(q, env, size: CGSize(width: 1280, height: 720), line: nil).picture(nil, at: 60)
@@ -145,7 +145,7 @@ final class ExportTests: XCTestCase {
     func testProjectsAndPatternsSurviveSaving() throws {
         let folder = temp("folder"); try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var p = Project(); Preset.all[2].apply(to: &p); p.gauges[0].data.start = 3; p.sources = [SourceRef(kind: .demo, name: "Demo")]; p.inPoint = 4
-        let u = folder.appendingPathComponent("a.ridegauge"); try p.save(to: u); XCTAssertEqual(try Project.open(u), p)
+        let u = folder.appendingPathComponent("a.camhud"); try p.save(to: u); XCTAssertEqual(try Project.open(u), p)
         try SavedPatterns.save(p, name: "My/one", folder); XCTAssertEqual(SavedPatterns.names(folder), ["My-one"])
         var q = Project(); SavedPatterns.apply(try SavedPatterns.load("My-one", folder), to: &q); XCTAssertEqual(q.gauges.count, p.gauges.count); XCTAssertNil(q.gauges[0].data.start); XCTAssertNil(q.inPoint); XCTAssertEqual(q.look, p.look)
         try Data(#"{"gauges":[{"name":"a"},{"name":"b"}],"sources":[{},{}]}"#.utf8).write(to: u); let bare = try Project.open(u); XCTAssertEqual(Set(bare.gauges.map(\.id)).count, 2); XCTAssertEqual(Set(bare.sources.map(\.id)).count, 2)

@@ -44,12 +44,12 @@ final class Delegate: NSObject, NSApplicationDelegate {
     return true
 }
 
-@main struct RideGaugeApp: App {
+@main struct CamHUDApp: App {
     @NSApplicationDelegateAdaptor(Delegate.self) var delegate
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var m = model
     var body: some Scene {
-        Window("RideGauge", id: "main") { MainView().environmentObject(model).frame(minWidth: 1060, minHeight: 640) }
+        Window("CamHUD", id: "main") { MainView().environmentObject(model).frame(minWidth: 1060, minHeight: 640) }
             .defaultSize(width: 1480, height: 900)
             .commands {
                 CommandGroup(replacing: .newItem) {
@@ -72,7 +72,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
                     }.disabled(m.selection == nil)
                 }
                 CommandGroup(before: .toolbar) { Toggle("Guides and Safe Areas", isOn: $m.showGuides); Toggle("Snap to Guides", isOn: $m.snaps); Button("Second Preview Window") { openWindow(id: "preview") }.keyboardShortcut("2"); Divider() }
-                CommandGroup(replacing: .help) { Button("RideGauge Guide") { if let u = Bundle.main.url(forResource: "Guide", withExtension: "html") { NSWorkspace.shared.open(u) } }.disabled(Bundle.main.url(forResource: "Guide", withExtension: "html") == nil) }
+                CommandGroup(replacing: .help) { Button("CamHUD Guide") { if let u = Bundle.main.url(forResource: "Guide", withExtension: "html") { NSWorkspace.shared.open(u) } }.disabled(Bundle.main.url(forResource: "Guide", withExtension: "html") == nil) }
             }
         Window("Preview", id: "preview") { Preview(model: model, editable: false).frame(minWidth: 320, minHeight: 180).background(.black) }.defaultSize(width: 1280, height: 720).defaultLaunchBehavior(.suppressed)
     }
@@ -98,7 +98,7 @@ struct MainView: View {
         }
         .sheet(isPresented: $adding) { AddGauge() }.sheet(isPresented: $layouts) { Layouts() }
         .dropDestination(for: URL.self) { u, _ in m.open(u); return true }
-        .alert("RideGauge", isPresented: Binding(get: { m.message != nil }, set: { if !$0 { m.message = nil } })) { Button("OK") {} } message: { Text(m.message ?? "") }
+        .alert("CamHUD", isPresented: Binding(get: { m.message != nil }, set: { if !$0 { m.message = nil } })) { Button("OK") {} } message: { Text(m.message ?? "") }
     }
 }
 struct Welcome: View {
@@ -226,7 +226,7 @@ struct Layouts: View {
     }
 }
 
-/// Makes the guide's pictures from the demo ride: RideGaugeApp --pictures <folder>
+/// Makes the guide's pictures from the demo ride: CamHUDApp --pictures <folder>
 @MainActor enum Pictures {
     static func run(_ folder: URL) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -14,7 +14,7 @@ final class OptionTests: XCTestCase {
             let s = OptionProbe.options(for: g); styles.append((st.title, s)); for o in s { used[o, default: []].append("style " + st.title) } }
         for m in [ClockMode.time] { var g = Gauge(); g.form = .clock; g.options.clock = m; for o in OptionProbe.options(for: g) { used[o, default: []].append("clock") } }
         for o in GaugeOption.allCases { XCTAssertFalse((used[o] ?? []).isEmpty, "\(o) changes nothing anywhere") }
-        guard let folder = ProcessInfo.processInfo.environment["RIDEGAUGE_SHEET"] else { return }
+        guard let folder = ProcessInfo.processInfo.environment["CAMHUD_SHEET"] else { return }
         var x = ""; for (n, s) in styles { x += "STYLE \(n): \(GaugeOption.allCases.filter(s.contains).map(\.rawValue).joined(separator: " "))\n" }
         for (g, n, s) in table { x += "\(g) / \(n): \(GaugeOption.allCases.filter(s.contains).map(\.rawValue).joined(separator: " "))\n" }
         try x.write(toFile: folder + "/options.txt", atomically: true, encoding: .utf8)

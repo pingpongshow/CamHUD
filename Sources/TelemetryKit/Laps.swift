@@ -147,7 +147,7 @@ public enum GPXExport {
     public static func text(_ d: DataSet, name: String, within r: ClosedRange<Double>? = nil) -> String {
         func esc(_ s: String) -> String { s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;") }
         let start = d.recording.startDate ?? Date(timeIntervalSince1970: 0)
-        var s = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"RideGauge\" xmlns=\"http://www.topografix.com/GPX/1/1\" xmlns:gpxtpx=\"http://www.garmin.com/xmlschemas/TrackPointExtension/v1\">\n<trk><name>\(esc(name))</name><trkseg>\n"
+        var s = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"CamHUD\" xmlns=\"http://www.topografix.com/GPX/1/1\" xmlns:gpxtpx=\"http://www.garmin.com/xmlschemas/TrackPointExtension/v1\">\n<trk><name>\(esc(name))</name><trkseg>\n"
         let alt = d.series("alt"), extras = [("atemp", d.series("temperature")), ("hr", d.series("heart rate")), ("cad", d.series("cadence"))]
         for (t, p) in zip(d.track.times, d.track.places) where r?.contains(t) ?? true {
             s += "<trkpt lat=\"\(String(format: "%.7f", p.lat))\" lon=\"\(String(format: "%.7f", p.lon))\">"

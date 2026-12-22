@@ -172,7 +172,7 @@ struct ExportJob: Identifiable {
     }
 
     func open(_ urls: [URL]) {
-        let projects = urls.filter { $0.pathExtension == "ridegauge" }, rest = urls.filter { $0.pathExtension != "ridegauge" }
+        let projects = urls.filter { $0.pathExtension == "camhud" }, rest = urls.filter { $0.pathExtension != "camhud" }
         Task {
             if let p = projects.first { guard confirmDiscard() else { return }; await openProject(p) }
             var clips: [URL] = [], logs: [URL] = []
@@ -209,7 +209,7 @@ struct ExportJob: Identifiable {
     }
     func addFlite(_ link: String) {
         Task { busy = "Getting the ride from Flite"; defer { busy = nil }
-            do { let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("RideGauge"); await addData(try await FliteReader.download(link, to: folder)) } catch { message = error.localizedDescription } }
+            do { let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("CamHUD"); await addData(try await FliteReader.download(link, to: folder)) } catch { message = error.localizedDescription } }
     }
     func removeSource(_ id: UUID) { edit("Remove data") { $0.sources.removeAll { $0.id == id } } }
     func removeClip(_ path: String) { var p = project; p.clips.removeAll { $0 == path }; if p.clips.isEmpty { p.sources.removeAll { $0.kind == .clips } }; undoStack.append(("Remove clip", project)); isEdited = true; Task { await reload(p) } }
@@ -227,7 +227,7 @@ struct ExportJob: Identifiable {
     @discardableResult func save(as new: Bool = false) -> Bool {
         var u = file
         if u == nil || new {
-            let p = NSSavePanel(); p.allowedContentTypes = [UTType(filenameExtension: "ridegauge")!]; p.nameFieldStringValue = project.name + ".ridegauge"
+            let p = NSSavePanel(); p.allowedContentTypes = [UTType(filenameExtension: "camhud")!]; p.nameFieldStringValue = project.name + ".camhud"
             guard p.runModal() == .OK, let c = p.url else { return false }; u = c
             if project.name == "Untitled" { edit("Name project") { $0.name = c.deletingPathExtension().lastPathComponent } }
         }

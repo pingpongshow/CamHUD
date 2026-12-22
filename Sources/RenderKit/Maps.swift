@@ -92,7 +92,7 @@ public final class MapStore: MapSource, @unchecked Sendable {
         }
     }
 
-    private static let session: URLSession = { let c = URLSessionConfiguration.default; c.httpShouldSetCookies = false; c.timeoutIntervalForRequest = 20; c.httpAdditionalHeaders = ["User-Agent": "RideGauge/1.0"]; c.urlCache = URLCache(memoryCapacity: 20 << 20, diskCapacity: 300 << 20); return URLSession(configuration: c) }()
+    private static let session: URLSession = { let c = URLSessionConfiguration.default; c.httpShouldSetCookies = false; c.timeoutIntervalForRequest = 20; c.httpAdditionalHeaders = ["User-Agent": "CamHUD/1.0"]; c.urlCache = URLCache(memoryCapacity: 20 << 20, diskCapacity: 300 << 20); return URLSession(configuration: c) }()
     private func fetchTile(_ k: Key) async -> CGImage? {
         let a = lock.withLock { address }, n = 1 << k.z
         let s = a.replacingOccurrences(of: "{z}", with: "\(k.z)").replacingOccurrences(of: "{x}", with: "\(((k.x % n) + n) % n)").replacingOccurrences(of: "{y}", with: "\(k.y)")

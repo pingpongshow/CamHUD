@@ -21,6 +21,20 @@ final class FormatTests: XCTestCase {
 
     func iso(_ t: Double) -> String { Date(timeIntervalSince1970: GoProFixture.startUTC - 0.25 + t).formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
 
+    /// Garmin flight decks: a # line, then units, then names. Local time with an offset, and blank cells until the GPS is ready.
+    func testGarminFlightDeckLog() throws {
+        var s = "#airframe_info, log_version=\"1.00\", airframe_name=\"Test\",\n"
+        s += "#yyy-mm-dd, hh:mm:ss,   hh:mm,  ident,      degrees,      degrees, ft Baro,  inch,  ft msl, deg C,     kt,     kt,     fpm,    deg,    deg,      G,      G,   deg,   deg, volts,  amps,   gals,      gph,   deg F,     psi,    rpm,  deg F,  ft wgs,  kt,    kt,   deg,   enum,\n"
+        s += "  Lcl Date, Lcl Time, UTCOfst, AtvWpt,     Latitude,    Longitude,    AltB, BaroA,  AltMSL,   OAT,    IAS, GndSpd,    VSpd,  Pitch,   Roll,  LatAc, NormAc,   HDG,   TRK, volt1,  amp1,  FQtyL, E1 FFlow, E1 OilT, E1 OilP, E1 RPM, E1 CHT1,  AltGPS, TAS, WndSpd, WndDr, GPSfix,\n"
+        for i in 0..<60 { let clock = String(format: "2026-05-28, 23:59:%02d", i)
+            s += i < 5 ? "\(clock),        ,       ,             ,             ,  1000.0, 29.92,        ,  15.0,   0.0,       ,        ,       ,       ,       ,       ,      ,      ,  28.1,   1.0,  20.0,      9.0,  180.0,   55.0, 2300.0,  350.0,        ,    ,       ,      ,   ,\n"
+                : "\(clock),  -07:00,   KABC,   10.0000000, \(String(format: "%.7f", 20 + Double(i) * 0.0005)),  1000.0, 29.92,  1010.0,  15.0,  110.0,  100.0,   300.0,   5.0,  10.0,  0.10,  1.02,  90.0,  91.0,  28.1,   1.0,  20.0,      9.0,  180.0,   55.0, 2300.0,  350.0,   910.0, 115.0,  10.0, 270.0, 3D,\n" }
+        let r = try TelemetryFile.read(url: file("csv", s)), d = DataSet(r)
+        XCTAssertEqual(r.startDate?.timeIntervalSince1970 ?? 0, ISO8601DateFormatter().date(from: "2026-05-29T06:59:00Z")!.timeIntervalSince1970, accuracy: 1, "local time less its offset, for blank rows too")
+        let truth: [(String, Double, Double)] = [("speed", 100 * 0.514444, 0.01), ("ias", 110 * 0.514444, 0.01), ("tas", 115 * 0.514444, 0.01), ("alt", 1010 * 0.3048, 0.01), ("baro alt", 1000 * 0.3048, 0.01), ("vertical speed", 300 * 0.00508, 0.001), ("temperature", 15, 0.01), ("oil temperature", 82.222, 0.01), ("oil pressure", 55 * 6894.757, 1), ("engine", 2300, 0.1), ("roll", 10, 0.01), ("pitch", 5, 0.01), ("heading", 90, 0.01), ("bearing", 91, 0.01), ("slip", 0.98, 0.01), ("wind speed", 5.144, 0.01), ("barometer setting", 29.92, 0.001), ("battery volts", 28.1, 0.01), ("_e1 cht1", 350, 0.1), ("_fqtyl", 20, 0.1)]
+        for (k, want, slack) in truth { XCTAssertEqual(d.series(k)?.value(at: 30) ?? Double.nan, want, accuracy: slack, k) }
+    }
+
     func testGPXWithHeartRateAndSpeedFromPositions() throws {
         var x = "<?xml version=\"1.0\"?><gpx creator=\"Test\" xmlns:t=\"x\"><trk><trkseg>", lat = 45.0
         for i in 0...300 {

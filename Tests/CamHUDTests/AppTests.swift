@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 @testable import GaugeKit
 @testable import RenderKit
-@testable import RideGaugeApp
+@testable import CamHUDApp
 import TelemetryFixtures
 @testable import TelemetryKit
 
@@ -66,7 +66,7 @@ import TelemetryFixtures
         let id = m.project.sources[1].id; m.link(id) { $0.offset = 2 }; XCTAssertEqual(m.environment.sources[1].link.data(5), 3, accuracy: 1e-9)
         m.add(GaugeType.all.first { $0.name == "Heart rate" }!); XCTAssertEqual(m.environment.reading("heart rate", m.selected!, at: 5).value!, 103, accuracy: 0.2)
         m.time = 2; m.markIn(); m.time = 5; m.markOut(); XCTAssertEqual(m.range, 2...5)
-        let u = temp("ridegauge"); try m.project.save(to: u); let saved = m.project, n = AppModel(); await n.openProject(u); XCTAssertEqual(n.project, saved); XCTAssertEqual(n.environment.sources.count, 2); XCTAssertFalse(n.isEdited)
+        let u = temp("camhud"); try m.project.save(to: u); let saved = m.project, n = AppModel(); await n.openProject(u); XCTAssertEqual(n.project, saved); XCTAssertEqual(n.environment.sources.count, 2); XCTAssertFalse(n.isEdited)
         let out = temp("mp4"); n.jobs = [ExportJob(name: "x", url: out, loaded: n.loaded, project: n.project), ExportJob(name: "missing", url: temp("mp4"), loaded: nil, project: { var p = Project(); p.clips = ["/nowhere.mp4"]; return p }())]; n.run()
         await until("exports finish", 60) { n.jobs.allSatisfy { switch $0.state { case .done, .failed: true; default: false } } }
         guard case .done = n.jobs[0].state else { return XCTFail("\(n.jobs[0].state)") }; guard case .failed(let why) = n.jobs[1].state else { return XCTFail("should fail") }; XCTAssertTrue(why.contains("can't be found"), why)

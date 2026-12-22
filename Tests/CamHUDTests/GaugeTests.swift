@@ -132,9 +132,9 @@ final class GaugeTests: XCTestCase {
         print("8 gauges at 4K: \(Int(60 / Date().timeIntervalSince(start))) frames per second (debug build)")
     }
 
-    /// Pictures of everything, for checking by eye. Set RIDEGAUGE_SHEET to a folder to save them.
+    /// Pictures of everything, for checking by eye. Set CAMHUD_SHEET to a folder to save them.
     func testContactSheet() throws {
-        guard let folder = ProcessInfo.processInfo.environment["RIDEGAUGE_SHEET"] else { return }
+        guard let folder = ProcessInfo.processInfo.environment["CAMHUD_SHEET"] else { return }
         let e = Self.environment(), all = Self.everything, per = 30
         for page in 0...(all.count - 1) / per {
             let W = 1500, H = 1250, c = GaugeRenderer.canvas(W, H)!

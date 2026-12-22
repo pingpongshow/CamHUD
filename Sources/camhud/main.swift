@@ -5,16 +5,16 @@ import TelemetryFixtures
 import TelemetryKit
 
 let usage = """
-RideGauge: put ride data on your video
+CamHUD: put ride data on your video
 
-  ridegauge info <file>                    Show what data a clip or log contains
-  ridegauge csv <file> [-o folder]         Save every data stream as CSV
-  ridegauge gpx <file> <output.gpx>        Save the route as GPX
-  ridegauge burn <clip> <output> [options] Draw gauges on a video
-  ridegauge render <project> <output>      Export a project made in the app
-  ridegauge picture <project> <out.png> --at <seconds>
-  ridegauge presets                        List ready-made layouts
-  ridegauge demo <output> [options]        Make a test clip with known speeds
+  camhud info <file>                    Show what data a clip or log contains
+  camhud csv <file> [-o folder]         Save every data stream as CSV
+  camhud gpx <file> <output.gpx>        Save the route as GPX
+  camhud burn <clip> <output> [options] Draw gauges on a video
+  camhud render <project> <output>      Export a project made in the app
+  camhud picture <project> <out.png> --at <seconds>
+  camhud presets                        List ready-made layouts
+  camhud demo <output> [options]        Make a test clip with known speeds
 
 Burn options
   --preset <name>          layout, default Basic
@@ -91,7 +91,7 @@ func run() async throws {
         var loaded: LoadedProject, out: URL
         if command == "burn" {
             let name = try option("--preset") ?? "Basic", log = try option("--data"), units = try option("--units"), format = try option("--format"), a = try number("--from", 0...1_000_000), b = try number("--to", 0...1_000_000)
-            guard let preset = Preset.all.first(where: { $0.name.lowercased() == name.lowercased() }) else { throw UsageError("No preset called \(name). See: ridegauge presets") }
+            guard let preset = Preset.all.first(where: { $0.name.lowercased() == name.lowercased() }) else { throw UsageError("No preset called \(name). See: camhud presets") }
             let f = try positional(["<clip>", "<output>"]); out = f[1]
             loaded = await LoadedProject.adding(clips: [f[0]], to: Project())
             if let log { loaded = try loaded.adding(data: URL(fileURLWithPath: (log as NSString).expandingTildeInPath)); note("Sync: \(loaded.project.sources.last!.syncNote)") }

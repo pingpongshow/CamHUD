@@ -10,7 +10,7 @@ final class PreviewView: NSView {
     let model: AppModel, editable: Bool
     private let stage = CALayer(), video = AVPlayerLayer(), shadeLayer = CALayer(), gaugeLayer = CALayer(), marks = CAShapeLayer(), handles = CAShapeLayer(), guides = CAShapeLayer()
     private var layers: [UUID: CALayer] = [:], link: CADisplayLink?, drawing = false, drawn: (Double, Int, CGSize)?, bag = Set<AnyCancellable>()
-    private let queue = DispatchQueue(label: "ridegauge.preview", qos: .userInteractive)
+    private let queue = DispatchQueue(label: "camhud.preview", qos: .userInteractive)
     private enum Drag { case move(CGPoint, Gauge), size(CGPoint, Gauge) }
     private var drag: Drag?, last = CACurrentMediaTime(), drawers: (Drawers, CGSize)?
 

@@ -1,6 +1,6 @@
 # Cameras and data files
 
-RideGauge looks inside a file to see what it is, so the name doesn't matter.
+CamHUD looks inside a file to see what it is, so the name doesn't matter.
 
 ## Cameras
 
@@ -22,7 +22,7 @@ For Insta360, export your reframed video, then add the original `.insv` with **D
 |---|---|
 | FIT | Sports watches and bike computers |
 | GPX, TCX, KML | Phones, watches and mapping sites |
-| CSV, TSV | Loggers, ECUs, flight apps, spreadsheets |
+| CSV, TSV | Loggers, ECUs, flight apps, spreadsheets, [Garmin flight decks](#garmin-flight-decks) |
 | NMEA | GPS and boat instruments |
 | IGC | Glider and paraglider loggers |
 | VBO | Track loggers |
@@ -44,6 +44,17 @@ time (s),lat,lon,speed (km/h),heart rate (bpm),oil temp (C)
 - Commas, semicolons and tabs all work, and so do decimal commas.
 - **Units** understood include km/h, mph, knots, m/s, feet, miles, Fahrenheit, psi, kPa, g and more. Without one, metres, metres per second and Celsius are assumed.
 - Columns with other names appear under their own name in **Custom data**. Text columns appear in **Dynamic text**.
+
+## Garmin flight decks
+
+CamHUD reads the CSV flight logs that Garmin panels such as the G1000 save to an SD card, in the `data_log` folder. Add the `log_….csv` file in **Data** as it is.
+
+- **Used by the flight gauges:** airspeed, true airspeed, ground speed, altitude, altimeter, vertical speed, pitch, bank, slip, heading, track, wind, outside temperature, engine RPM, oil temperature and pressure, volts and amps.
+- **Under their own names in Custom data:** cylinder and exhaust temperatures, manifold pressure, fuel flow, fuel quantity, altimeter setting and the rest, in the log's own units.
+- **Local times** are changed to UTC using the offset in the log, so **Sync** can match by clock.
+- These logs hold one reading a second. Gauges move smoothly between readings, but quick movements in between aren't recorded.
+
+This was checked with a made file that copies a published G1000 log. Other Garmin panels, such as the G3X Touch, may name their columns differently and haven't been checked. A column that isn't recognised still appears in **Custom data**.
 
 ## What's worked out
 

@@ -45,7 +45,7 @@ public enum Exporter {
         let overlayOnly = x.format.isTransparent, showVideo = !overlayOnly && x.background == .video && !line.isBlank
         let painter = Painter(p, env, size: size, line: showVideo ? line : nil)
         // Write beside the destination and move into place only when finished.
-        let temp = output.deletingLastPathComponent().appendingPathComponent(".ridegauge-\(UUID().uuidString)" + (x.format == .png ? "" : ".\(output.pathExtension)"))
+        let temp = output.deletingLastPathComponent().appendingPathComponent(".camhud-\(UUID().uuidString)" + (x.format == .png ? "" : ".\(output.pathExtension)"))
         defer { try? fm.removeItem(at: temp) }
         func finish(_ n: Int) throws -> ExportResult {
             if cancel.isCancelled { throw ExportError.cancelled }
@@ -218,6 +218,8 @@ public enum Exporter {
         var q = p; if transparent { q.export.format = .png }
         return Painter(q, env, size: size, line: show ? loaded.timeline : nil).picture(buffer, at: t)
     }
+    /// One picture of a project's gauges on its background, without a clip.
+    public static func still(_ p: Project, _ e: GaugeEnvironment, size: CGSize, at t: Double) -> CGImage { Painter(p, e, size: size, line: nil).picture(nil, at: t) }
     public static func png(_ i: CGImage, to u: URL) throws {
         guard let d = CGImageDestinationCreateWithURL(u as CFURL, UTType.png.identifier as CFString, 1, nil) else { throw ExportError.failed("couldn't create \(u.lastPathComponent)") }
         CGImageDestinationAddImage(d, i, nil); guard CGImageDestinationFinalize(d) else { throw ExportError.failed("couldn't save \(u.lastPathComponent)") }
@@ -248,7 +250,7 @@ public enum Exporter {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             var finished = false
             nonisolated(unsafe) let input = input
-            input.requestMediaDataWhenReady(on: DispatchQueue(label: "ridegauge.\(label)", qos: .userInitiated)) {
+            input.requestMediaDataWhenReady(on: DispatchQueue(label: "camhud.\(label)", qos: .userInitiated)) {
                 while !finished, input.isReadyForMoreMediaData { if !autoreleasepool(invoking: step) { finished = true; input.markAsFinished(); done.resume() } }
             }
         }
@@ -284,7 +286,7 @@ public final class Painter: @unchecked Sendable {
 
     /// Finds, for each point of a 360 picture, where it falls on a flat screen in front of the viewer.
     static let kernel: CIWarpKernel? = CIWarpKernel(source: """
-    kernel vec2 ridegaugeSphere(vec2 full, vec2 board, float yaw, float pitch, float reach) {
+    kernel vec2 camhudSphere(vec2 full, vec2 board, float yaw, float pitch, float reach) {
         vec2 d = destCoord();
         float lon = (d.x / full.x - 0.5) * 6.28318530718 - yaw, lat = (d.y / full.y - 0.5) * 3.14159265359;
         vec3 v = vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));

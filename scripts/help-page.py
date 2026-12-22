@@ -6,7 +6,7 @@ def inline(s):
     s = html.escape(s, quote=False)
     s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
     s = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", r'<img alt="\1" src="\2">', s)
-    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: f'<a href="#{m[2][:-3]}">{m[1]}</a>' if m[2] in pages else m[1], s)
+    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: f'<a href="#{m[2][:-3]}">{m[1]}</a>' if m[2] in pages else f'<a href="#{key}-{m[2][1:]}">{m[1]}</a>' if m[2][0] == "#" else m[1], s)
     return re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
 body, nav = [], []
 for page in pages:
@@ -39,4 +39,4 @@ css = """:root{color-scheme:light dark}body{font:16px/1.55 -apple-system,sans-se
 nav{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 16px;box-sizing:border-box;border-right:1px solid #8884;font-size:14px}nav a{display:block;color:inherit;text-decoration:none;padding:3px 8px;opacity:.8}nav a:hover{opacity:1}nav .top{font-weight:600;margin-top:14px;opacity:1}
 main{max-width:860px;padding:24px 40px 80px}img{max-width:100%;border-radius:8px}section+section{border-top:1px solid #8884;margin-top:48px}table{border-collapse:collapse;font-size:14px}th,td{text-align:left;vertical-align:top;padding:7px 14px 7px 0;border-bottom:1px solid #8883}.wide{overflow-x:auto}code,pre{font-family:ui-monospace,monospace;font-size:.88em;background:#8882;border-radius:4px}code{padding:1px 4px}pre{padding:12px;overflow-x:auto}a{color:#c56a00}
 @media(max-width:760px){body{display:block}nav{position:static;height:auto;border:0}main{padding:16px}}"""
-open(out, "w", encoding="utf-8").write(f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>RideGauge guide</title><style>{css}</style><nav>{"".join(nav)}</nav><main>{"".join(body)}</main></html>')
+open(out, "w", encoding="utf-8").write(f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CamHUD guide</title><style>{css}</style><nav>{"".join(nav)}</nav><main>{"".join(body)}</main></html>')

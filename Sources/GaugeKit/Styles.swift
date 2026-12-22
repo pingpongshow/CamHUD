@@ -323,7 +323,8 @@ extension Artist {
                 if near <= 0 { continue }
                 if r.low >= 0, q < 0 { continue }
                 if o.ticks.show { p.line(x + 4, y, x + 4 + (big ? 10 : 5) * o.ticks.length, y, (big ? 1.3 : 0.8) * o.ticks.thickness, text.opacity((big ? 0.9 : 0.5) * near)) }
-                if big, o.ticks.numbers { p.text(tick(q), x, y, 9.5, text.opacity(0.85 * near), .right, fit: w - 24) }
+                let clear = min(max((abs(y - mid) - 11) / 5, 0), 1)     // numbers fade out before they slide behind the reading
+                if big, o.ticks.numbers, clear > 0 { p.text(tick(q), x, y, 9.5, text.opacity(0.85 * near * clear), .right, fit: w - 24) }
             }
         }
         let b = CGRect(x: 3, y: mid - 11, width: w - 17, height: 22), c = tone()

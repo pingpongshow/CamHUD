@@ -2,7 +2,7 @@ import Foundation
 import GaugeKit
 import TelemetryKit
 
-/// A ready-made layout. These are RideGauge's own designs.
+/// A ready-made layout. These are CamHUD's own designs.
 public struct Preset: Identifiable, Sendable {
     public let name: String, symbol: String, about: String
     public let gauges: [Gauge]
@@ -122,7 +122,7 @@ public struct Preset: Identifiable, Sendable {
 /// Layouts the user saved, kept with the app's settings.
 public enum SavedPatterns {
     public struct Pattern: Codable, Sendable { public var gauges: [Gauge], look: Look, drawers: Drawers }
-    public static var folder: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("RideGauge/Patterns") }
+    public static var folder: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("CamHUD/Patterns") }
     public static func names(_ folder: URL = folder) -> [String] { ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "pattern" }.map { $0.deletingPathExtension().lastPathComponent }.sorted() }
 
     /// Keeps the design but not anything tied to one video: trims, times and data choices.

@@ -8,7 +8,7 @@ enum CSVReader {
         let groups: [String: String] = [
             "lat": "latitude,gps latitude,gps lat,osd.latitude,position lat,gps_lat,latitude deg",
             "lon": "longitude,long,lng,gps longitude,gps lon,gps_lon,osd.longitude,position lon",
-            "alt": "altitude,elevation,gps altitude,gps height,gps alt,height,altitude_above_sealevel,msl altitude,altitude msl,altgps,osd.altitude,ele",
+            "alt": "altitude,elevation,gps altitude,gps height,gps alt,height,altitude_above_sealevel,msl altitude,altitude msl,altmsl,altgps,osd.altitude,ele",
             "relative alt": "height_above_takeoff,relative altitude,osd.height,height above takeoff",
             "speed": "gps speed,velocity,ground speed,groundspeed,gps_speed,sog,speed over ground,gndspd,osd.hspeed,gps speed over ground,vehicle speed,speed gps,speed 2d,2d speed,obd speed,vehicle_speed",
             "speed 3d": "3d speed",
@@ -23,12 +23,12 @@ enum CSVReader {
             "accel z": "accelerometer z,acc z,accz,acceleration z,z acceleration",
             "gyro x": "gyroscope x,gyrox,rate of rotation x,rotation x", "gyro y": "gyroscope y,gyroy,rate of rotation y,rotation y", "gyro z": "gyroscope z,gyroz,rate of rotation z,rotation z,yaw rate",
             "gps accel long": "longitudinal acceleration,gps lonacc,lonacc,long g,inline acc,longitudinal g", "gps accel lat": "lateral acceleration,gps latacc,latacc,lat g,lateral acc,lateral g",
-            "engine": "rpm,engine rpm,engine speed,engine_rpm,ecu rpm", "gear": "current gear,gear position,gear_pos,calculated gear", "throttle": "throttle position,tps,throttle_pos,pedal pos,accelerator,throttle pos",
+            "engine": "rpm,engine rpm,engine speed,engine_rpm,ecu rpm,e1 rpm", "gear": "current gear,gear position,gear_pos,calculated gear", "throttle": "throttle position,tps,throttle_pos,pedal pos,accelerator,throttle pos",
             "brake": "brake position,brake_pos", "brake pressure": "brake press,brake pressure front,front brake", "steering": "steering angle,steer angle,steering wheel angle",
             "battery": "battery_percent,battery percent,battery level,battery_level,remaining battery,osd.batterypercent,soc,state of charge",
-            "battery volts": "voltage,battery voltage,volts,batt volts,volt,vfas,rxbt,volt1", "current": "amps,battery current,curr,motor current",
+            "battery volts": "voltage,battery voltage,volts,batt volts,volt,vfas,rxbt,volt1", "current": "amps,battery current,curr,motor current,amp1",
             "ias": "indicated airspeed,airspeed", "tas": "true airspeed", "baro alt": "barometric altitude,baro altitude,altb,altimeter,pressure altitude",
-            "turn rate": "rate of turn,rot", "slip": "slip skid,slip/skid", "wind speed": "tws,wndspd,true wind speed,wind velocity", "wind direction": "twd,wnddr,true wind direction,wind dir",
+            "barometer setting": "baroa,baro setting", "turn rate": "rate of turn,rot", "slip": "slip skid,slip/skid,latac", "wind speed": "tws,wndspd,true wind speed,wind velocity", "wind direction": "twd,wnddr,true wind direction,wind dir",
             "vmg": "velocity made good", "cmg": "course made good",
             "gimbal pitch": "gimbal_pitch,gimbal.pitch", "gimbal yaw": "gimbal_heading,gimbal heading,gimbal.yaw", "gimbal roll": "gimbal_roll,gimbal.roll",
             "stick throttle": "rc_throttle,rc throttle,thr", "stick rudder": "rc_rudder,rc rudder,rud", "stick elevator": "rc_elevator,rc elevator,ele stick", "stick aileron": "rc_aileron,rc aileron,ail",
@@ -124,7 +124,20 @@ enum CSVReader {
             if unitRow.isEmpty { unitRow = f }
             first += 1
         }
-        let columns = header.enumerated().map { column($1, unitRow: $0 < unitRow.count ? unitRow[$0] : "") }
+        // Garmin flight decks put units on the row above the names, after a #.
+        if unitRow.isEmpty, best.row > 0, lines[best.row - 1].hasPrefix("#") {
+            let f = split(lines[best.row - 1].dropFirst(), best.sep)
+            if f.count >= header.count - 2 { unitRow = f.map { v in
+                if let a = v.lastIndex(of: "("), v.hasSuffix(")") { return String(v[v.index(after: a)...].dropLast()) }      // "Ground Speed (kt)"
+                let u = v.lowercased(); return u.hasPrefix("ft ") ? "ft" : u == "hg" || u == "inch" ? "inhg" : v           // "ft msl", "ft Baro"
+            } }
+        }
+        var columns = header.enumerated().map { column($1, unitRow: $0 < unitRow.count ? unitRow[$0] : "") }
+        // Two GPS heights: keep the one above sea level, and show the other under its own name.
+        if columns.contains(where: { $0.key == "alt" }), let a = header.firstIndex(where: { $0.lowercased() == "altmsl" }), let b = header.firstIndex(where: { $0.lowercased() == "altgps" }), a != b { columns[b] = Column(key: "_altgps", unit: columns[b].unit, known: false) }
+        // Local times with their distance from UTC beside them. The first rows are often blank, so use the first one given.
+        let offsetColumn = header.firstIndex { ["utcofst", "utc offset", "utc ofst"].contains($0.lowercased()) }
+        let offset = offsetColumn.flatMap { c in lines[first...].lazy.compactMap { l -> Double? in let f = split(l, best.sep); return c < f.count ? hours(f[c]) : nil }.first } ?? 0
 
         // Prefer absolute time.
         var timeColumn: (index: Int, kind: Clock)?, bestRank = 99
@@ -160,9 +173,10 @@ enum CSVReader {
             case .ms: t = Double(raw).map { $0 / 1000 }
             case .clock: t = Dates.clock(raw)
             }
-            guard let t else { skipped += 1; continue }
+            guard var t else { skipped += 1; continue }
+            if case .dateAndTime = timeColumn.kind { t -= offsetColumn.flatMap { $0 < f.count ? hours(f[$0]) : nil } ?? offset }
             var row: [String: Double] = [:], words: [String: String] = [:]
-            for (i, c) in columns.enumerated() where i != timeColumn.index && i < f.count {
+            for (i, c) in columns.enumerated() where i != timeColumn.index && i != offsetColumn && i < f.count {
                 if let v = Double(f[i]), c.unit != "text" { if row[c.key] == nil { row[c.key] = c.known ? convert(v, c) : v } }
                 else if c.unit == "text" || (textual.contains(i) && !c.known) { words[String(c.key.drop { $0 == "_" })] = f[i] }
             }
@@ -173,6 +187,12 @@ enum CSVReader {
         var r = try table.recording(device: name)
         if skipped > max(3, lines.count / 50) { r.warnings.append("\(skipped) rows couldn't be read and were skipped.") }
         return r
+    }
+
+    /// "-07:00" in seconds.
+    private static func hours(_ s: String) -> Double? {
+        let p = s.trimmingCharacters(in: CharacterSet(charactersIn: " +-")).split(separator: ":").compactMap { Double($0) }
+        return p.count == 2 ? (s.contains("-") ? -1 : 1) * (p[0] * 3600 + p[1] * 60) : nil
     }
 
     private static func clock(_ h: String) -> (Clock, Int)? {

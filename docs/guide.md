@@ -1,6 +1,6 @@
-# RideGauge guide
+# CamHUD guide
 
-RideGauge draws live gauges on your videos from the data your camera, watch, bike computer or logger recorded.
+CamHUD draws live gauges on your videos from the data your camera, watch, bike computer or logger recorded.
 
 ![The editor](images/editor.png)
 
@@ -46,7 +46,7 @@ Click a gauge to change it. Only settings that affect that gauge are shown.
 
 ![Styles](images/styles.png)
 
-Any gauge that shows one measurement can use any style. To show a column RideGauge doesn't know, add **Custom data** and choose the column.
+Any gauge that shows one measurement can use any style. To show a column CamHUD doesn't know, add **Custom data** and choose the column.
 
 Empty number boxes mean automatic. Colours follow the project until you change them; the arrow beside a colour goes back.
 
@@ -91,7 +91,7 @@ Each file shows what it holds and any problems found. Open **Values at the playh
 
 ### Flite eFoil
 
-In the Flite app, set the session's **Share data** to visible and copy its share link. Paste it in **Data**. The ride is downloaded from Flite's own server and saved in `Documents/RideGauge`. You can also add a ride exported as GPX. The **eFoil** layout shows speed, power, battery and temperatures.
+In the Flite app, set the session's **Share data** to visible and copy its share link. Paste it in **Data**. The ride is downloaded from Flite's own server and saved in `Documents/CamHUD`. You can also add a ride exported as GPX. The **eFoil** layout shows speed, power, battery and temperatures.
 
 ## Sync
 
@@ -112,7 +112,7 @@ If it isn't right:
 
 ![Laps](images/laps.png)
 
-RideGauge finds a finish line where your route first repeats. To set your own, pause as you cross it and choose **Set at playhead**. Add sector lines the same way. Click a lap to jump to it. **Use best lap only** sets In and Out around your fastest lap.
+CamHUD finds a finish line where your route first repeats. To set your own, pause as you cross it and choose **Set at playhead**. Add sector lines the same way. Click a lap to jump to it. **Use best lap only** sets In and Out around your fastest lap.
 
 If laps are missed, make the line wider. If extra laps appear, raise **Shortest lap**.
 
@@ -179,11 +179,11 @@ Sound is copied unchanged unless you change its volume or add music. Your origin
 
 ## Projects
 
-A `.ridegauge` file holds your layout and where your files are, not the files. If you move a project, keep its clips in the same folder and they'll be found.
+A `.camhud` file holds your layout and where your files are, not the files. If you move a project, keep its clips in the same folder and they'll be found.
 
 ## Privacy
 
-RideGauge has no account, tracking or ads. It uses the internet in three cases only:
+CamHUD has no account, tracking or ads. It uses the internet in three cases only:
 
 - **Apple maps.** When a gauge shows a map, the area around your route is requested from Apple. GPS path starts without a map. Dynamic map starts with one.
 - **A custom map**, from the address you enter.
