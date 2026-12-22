@@ -88,7 +88,7 @@ public enum GoProFixture {
 
     static func box(_ type: String, _ body: Data) -> Data { be(UInt32(body.count + 8)) + Data(type.utf8) + body }
 
-    static func addTrack(_ url: URL, _ payloads: [Data]) throws {
+    static func addTrack(_ url: URL, _ payloads: [Data], format: String = "gpmd") throws {
         let file = try Data(contentsOf: url)
         var p = 0, moov: Range<Int>?
         func u32(_ i: Int) -> Int { file[i..<i + 4].reduce(0) { $0 << 8 | Int($1) } }
@@ -111,7 +111,7 @@ public enum GoProFixture {
         let tkhd = box("tkhd", Data([0, 0, 0, 1]) + Data(count: 8) + be(UInt32(99)) + zero4 + be(ticks) + Data(count: 16) + matrix + Data(count: 8))
         let mdhd = box("mdhd", Data(count: 12) + be(UInt32(1000)) + be(ticks) + Data([0x55, 0xC4, 0, 0]))
         let hdlr = box("hdlr", Data(count: 8) + Data("meta".utf8) + Data(count: 12) + Data("GoPro MET\0".utf8))
-        let stbl = box("stbl", box("stsd", zero4 + be(UInt32(1)) + box("gpmd", Data([0, 0, 0, 0, 0, 0, 0, 1]) + zero4))
+        let stbl = box("stbl", box("stsd", zero4 + be(UInt32(1)) + box(format, Data([0, 0, 0, 0, 0, 0, 0, 1]) + zero4))
             + box("stts", zero4 + be(UInt32(1)) + be(UInt32(n)) + be(UInt32(1001)))
             + box("stsc", zero4 + be(UInt32(1)) + be(UInt32(1)) + be(UInt32(1)) + be(UInt32(1)))
             + box("stsz", zero4 + zero4 + be(UInt32(n)) + payloads.reduce(Data()) { $0 + be(UInt32($1.count)) })
