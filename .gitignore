@@ -12,3 +12,4 @@
 *.lrv
 *.gpx
 *.fit
+/build/

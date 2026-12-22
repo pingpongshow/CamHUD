@@ -101,14 +101,29 @@ public enum GaugeRenderer {
         c.endTransparencyLayer()
     }
 
+    /// A clear picture to draw gauges on, in half-precision floating point.
+    ///
+    /// Don't use 8 bits here. When several 8-bit pictures are drawn at once, Core Graphics on macOS 26 paints shapes that use
+    /// one colour at several transparencies in the wrong colour, which makes gauges flicker. RepeatTests checks for this.
+    public static func canvas(_ width: Int, _ height: Int) -> CGContext? {
+        CGContext(data: nil, width: width, height: height, bitsPerComponent: 16, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue | CGBitmapInfo.byteOrder16Little.rawValue)
+    }
+    /// Plain RGBA bytes, for comparing pictures.
+    static func bytes(_ i: CGImage) -> [UInt8] {
+        var out = [UInt8](repeating: 0, count: i.width * i.height * 4)
+        out.withUnsafeMutableBytes { m in let c = CGContext(data: m.baseAddress, width: i.width, height: i.height, bitsPerComponent: 8, bytesPerRow: i.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            c.setBlendMode(.copy); c.interpolationQuality = .none; c.draw(i, in: CGRect(x: 0, y: 0, width: i.width, height: i.height)) }
+        return out
+    }
+
     /// The gauge alone, with the rectangle it belongs in.
-    public static func image(_ g: Gauge, _ e: GaugeEnvironment, at t: Double, canvas: CGSize) -> (image: CGImage, rect: CGRect)? {
+    public static func image(_ g: Gauge, _ e: GaugeEnvironment, at t: Double, canvas size: CGSize) -> (image: CGImage, rect: CGRect)? {
         guard opacity(g, e, at: t) > 0 else { return nil }
-        let b = bounds(g, e, at: t, canvas: canvas); guard b.width >= 1, b.height >= 1, b.width < 16_000, b.height < 16_000 else { return nil }
-        guard let c = CGContext(data: nil, width: Int(b.width), height: Int(b.height), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
+        let b = bounds(g, e, at: t, canvas: size); guard b.width >= 1, b.height >= 1, b.width < 16_000, b.height < 16_000 else { return nil }
+        guard let c = canvas(Int(b.width), Int(b.height)) else { return nil }
         c.translateBy(x: -b.minX, y: b.height + b.minY); c.scaleBy(x: 1, y: -1)
-        draw(g, e, at: t, in: c, canvas: canvas)
+        draw(g, e, at: t, in: c, canvas: size)
         return c.makeImage().map { ($0, b) }
     }
 }

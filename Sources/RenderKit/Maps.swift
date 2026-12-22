@@ -21,7 +21,7 @@ public final class MapStore: MapSource, @unchecked Sendable {
     public init() {}
 
     public func configure(address: String, credit: String) { lock.withLock { if address != self.address { tiles = tiles.filter { $0.key.style != .custom }; failed = [:] }; self.address = address; creditText = credit } }
-    public func credit(_ s: MapStyle) -> String { switch s { case .none: ""; case .custom: lock.withLock { creditText.isEmpty ? "Map tiles: source not credited" : creditText }; default: "Maps \u{A9} Apple and data providers" } }
+    public func credit(_ s: MapStyle) -> String { switch s { case .none: ""; case .custom: lock.withLock { creditText.isEmpty ? "Map tiles: source not credited" : creditText }; default: "Maps \u{A9} Apple" } }
 
     private func zoom(_ area: WorldRect, _ style: MapStyle, _ pixels: Double) -> Int {
         let tile = style == .custom ? 256.0 : 1024, want = pixels / area.w / tile

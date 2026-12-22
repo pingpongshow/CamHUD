@@ -93,6 +93,7 @@ public struct LoadedProject: @unchecked Sendable {
     public var timeline: Timeline
     public var data: [UUID: Recording] = [:]
     public var problems: [String] = []
+    public init(project: Project, timeline: Timeline) { self.project = project; self.timeline = timeline }
 
     public func sets(_ p: Project) -> [DataSource] {
         p.sources.compactMap { s in data[s.id].map { DataSource(id: s.id, name: s.name, data: DataSet($0, filter: s.filter, rider: p.rider), link: s.link) } }
@@ -186,6 +187,7 @@ public struct Timeline: @unchecked Sendable {
     public var hasAudio = false, isHDR = false
     public var problems: [String] = []
     public var isBlank: Bool { asset == nil }
+    public init() {}
 
     public static func make(_ paths: [String]) async -> Timeline {
         var out = Timeline(), pieces: [(AVURLAsset, AVAssetTrack, CMTimeRange)] = []

@@ -15,7 +15,7 @@ final class GaugeTests: XCTestCase {
         func picture(_ p: String) -> CGImage? { p.isEmpty ? nil : art }
         func frame(_ p: String, at t: Double) -> CGImage? { art }
     }
-    func pixels(_ i: CGImage) -> [UInt8] { let p = CFDataGetBytePtr(i.dataProvider!.data!)!; return Array(UnsafeBufferPointer(start: p, count: i.bytesPerRow * i.height)) }
+    func pixels(_ i: CGImage) -> [UInt8] { GaugeRenderer.bytes(i) }
     func ink(_ i: CGImage) -> Double { let p = pixels(i); return Double(stride(from: 3, to: p.count, by: 4).reduce(0) { $0 + (p[$1] > 40 ? 1 : 0) }) / Double(i.width * i.height) }
 
     static var everything: [Gauge] {
@@ -49,7 +49,7 @@ final class GaugeTests: XCTestCase {
         func differs(_ name: String, _ base: Gauge, _ change: (inout Gauge) -> Void) throws {
             var b = base; change(&b)
             let x = try XCTUnwrap(GaugeRenderer.image(base, e, at: 60, canvas: size)), y = try XCTUnwrap(GaugeRenderer.image(b, e, at: 60, canvas: size))
-            XCTAssertNotEqual(pixels(x.image), pixels(y.image), name)
+            XCTAssertGreaterThan(OptionProbe.difference(pixels(x.image), pixels(y.image)).count, 3, name)
         }
         let arc = Gauge(); var mini = Gauge(); mini.style = .mini; var path = Gauge(); path.form = .path; var bar = Gauge(); bar.style = .completion; var alt = Gauge(); alt.metric = "alt"; alt.style = .mini; var pic = Gauge(); pic.style = .image; pic.options.content = "x"
         let checks: [(String, Gauge, (inout Gauge) -> Void)] = [
@@ -96,7 +96,7 @@ final class GaugeTests: XCTestCase {
         guard let folder = ProcessInfo.processInfo.environment["RIDEGAUGE_SHEET"] else { return }
         let e = Self.environment(), all = Self.everything, per = 30
         for page in 0...(all.count - 1) / per {
-            let W = 1500, H = 1250, c = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            let W = 1500, H = 1250, c = GaugeRenderer.canvas(W, H)!
             c.setFillColor(CGColor(srgbRed: 0.36, green: 0.45, blue: 0.5, alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: W, height: H)); c.translateBy(x: 0, y: CGFloat(H)); c.scaleBy(x: 1, y: -1)
             for (i, g) in all.dropFirst(page * per).prefix(per).enumerated() {
                 var g = g; let d = GaugeRenderer.design(g, e, 60), k = min(220 / d.width, 190 / d.height); g.size = k * 100 / Double(H)

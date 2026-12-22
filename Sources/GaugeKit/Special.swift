@@ -91,7 +91,7 @@ extension Artist {
             if tilt == 0 { scene(self, b.midX, b.midY) }
             else {      // draw flat and larger, then lean it back
                 let side = Double(b.width) * 2 * reach, px = min(Int(side * pixels), 4096), z = Double(px) / side
-                if px > 8, let f = CGContext(data: nil, width: px, height: px, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) {
+                if px > 8, let f = GaugeRenderer.canvas(px, px) {
                     f.translateBy(x: 0, y: Double(px)); f.scaleBy(x: z, y: -z)
                     let q = Artist(g, e, t, Pen(f, font: p.font), CGSize(width: w, height: h), pixels: pixels); scene(q, side / 2, side / 2)
                     // Real perspective: a camera above and behind the rider.
