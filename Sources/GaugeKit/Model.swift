@@ -36,7 +36,7 @@ public enum GaugeStyle: String, Codable, CaseIterable, Sendable {
 
 /// What a gauge draws. `value` shows one measurement in any style; the rest have their own layout.
 public enum GaugeForm: String, Codable, CaseIterable, Sendable {
-    case value, path, map, pathCompass, lapTimer, sectorTimes, cornerSpeeds, clock, coordinates, dashboard, attitude, headingIndicator, turnCoordinator, vsi, altimeter, airspeed
+    case value, path, map, pathCompass, lapTimer, sectorTimes, cornerSpeeds, clock, coordinates, dashboard, attitude, horizon, headingIndicator, turnCoordinator, vsi, altimeter, airspeed
     case windCMG, windCompass, headingBearing, thumbsticks, gForce, orientation, oil, coolant, gears, heartZones, powerZones, sprint, distanceTimer, text, dynamicText, image, video, timecode
 }
 
@@ -200,7 +200,7 @@ public struct GaugeType: Identifiable, Sendable {
         v("Motor temperature", "Vehicle", "motor temperature", .mini), v("Controller temperature", "Vehicle", "controller temperature", .mini), v("Battery temperature", "Vehicle", "battery temperature", .mini),
 
         .init("Airspeed indicator", "Aircraft and drone", "airplane", .airspeed, "ias"), .init("Altimeter", "Aircraft and drone", "barometer", .altimeter, "alt"),
-        .init("Attitude indicator", "Aircraft and drone", "airplane.circle", .attitude), .init("Heading indicator", "Aircraft and drone", "safari.fill", .headingIndicator),
+        .init("Attitude indicator", "Aircraft and drone", "airplane.circle", .attitude), .init("Head-up horizon", "Aircraft and drone", "viewfinder", .horizon), .init("Heading indicator", "Aircraft and drone", "safari.fill", .headingIndicator),
         .init("Turn coordinator", "Aircraft and drone", "arrow.turn.up.right", .turnCoordinator), .init("Vertical speed indicator", "Aircraft and drone", "arrow.up.arrow.down.circle", .vsi, "vertical speed"),
         v("Gimbal pitch", "Aircraft and drone", "gimbal pitch", .tilt), v("Gimbal heading", "Aircraft and drone", "gimbal yaw", .compass),
         .init("Thumbsticks", "Aircraft and drone", "gamecontroller.fill", .thumbsticks),

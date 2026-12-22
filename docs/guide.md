@@ -50,6 +50,13 @@ Any gauge that shows one measurement can use any style. To show a column RideGau
 
 Empty number boxes mean automatic. Colours follow the project until you change them; the arrow beside a colour goes back.
 
+### Units
+
+- **All gauges:** choose **Project > Units**, then Metric, Imperial or Nautical. Open **Each measurement** to mix them, such as mph with metres, or to use strict SI units such as m/s.
+- **One gauge:** select it and choose **Values > Unit**. This wins over the project's units.
+
+Some layouts set the units too. The flying and sailing ones use knots.
+
 [Every gauge, style and setting](gauges.md), [layouts](layouts.md)
 
 ### Moving and lining up

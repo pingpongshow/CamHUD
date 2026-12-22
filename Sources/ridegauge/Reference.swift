@@ -9,17 +9,17 @@ enum Reference {
     static let words: [GaugeOption: String] = [.text: "text and size", .textPlace: "text place", .label: "label", .labelText: "label text", .symbol: "choose icon", .ticks: "ticks", .tickNumbers: "tick numbers", .tickFill: "colour up to value", .tickLength: "tick length", .tickThickness: "tick thickness", .tickCount: "number of steps", .roundCaps: "round ends", .adaptive: "colour follows value", .warnAbove: "warn above", .minimum: "lowest", .maximum: "highest", .relative: "from lowest value", .reversed: "reverse", .threshold: "on from", .onText: "on text", .offText: "off text", .seconds: "graph length", .pathWidth: "line width", .markerSize: "marker size", .colorBy: "colour line by data", .mapStyle: "map", .mapOpacity: "map opacity", .square: "square frame", .trackUp: "turn with travel", .zoom: "distance shown", .showAll: "route ahead", .clock: "what it shows", .clockSource: "clock source", .clockFormat: "format", .target: "target", .content: "text or file", .alignment: "alignment", .motion: "movement", .motionFrom: "movement start", .motionTo: "movement end", .mediaOffset: "start time", .aspect: "shape", .mainColor: "main colour", .pathColor: "route colour", .textColor: "text colour", .upColor: "high colour", .downColor: "low colour", .shadeColor: "background colour", .dataRange: "part of the data"]
     static func settings(_ g: Gauge) -> String { let s = OptionProbe.options(for: g); return GaugeOption.allCases.filter(s.contains).map { words[$0] ?? $0.rawValue }.joined(separator: ", ") }
 
-    static func sheet(_ list: [(String, Gauge)], _ e: GaugeEnvironment, to u: URL) throws {
-        let across = 5, cell = CGSize(width: 260, height: 190), W = across * Int(cell.width), H = (list.count + across - 1) / across * Int(cell.height)
+    static func sheet(_ list: [(String, Gauge)], _ e: GaugeEnvironment, to file: URL) throws {
+        let across = 5, u = 2.0, cell = CGSize(width: 260 * u, height: 190 * u), W = across * Int(cell.width), H = (list.count + across - 1) / across * Int(cell.height)
         guard let c = GaugeRenderer.canvas(W, H) else { return }
         c.setFillColor(CGColor(srgbRed: 0.27, green: 0.35, blue: 0.4, alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: W, height: H)); c.translateBy(x: 0, y: Double(H)); c.scaleBy(x: 1, y: -1)
         let size = CGSize(width: W, height: H)
         for (i, (name, g)) in list.enumerated() {
-            var g = g; g.size = 1; g.opacity = 1; g.x = (Double(i % across) + 0.5) * cell.width / size.width; g.y = (Double(i / across) * cell.height + 80) / size.height
-            let f = GaugeRenderer.frame(g, e, at: 60, canvas: size); g.size = min(220 / f.width, 136 / f.height); GaugeRenderer.draw(g, e, at: 60, in: c, canvas: size)
-            var t = Gauge(); t.form = .text; t.options.content = name; t.options.backdrop = false; t.x = g.x; t.y = (Double(i / across) * cell.height + 171) / size.height; t.size = 1; t.size = min(22 / GaugeRenderer.frame(t, e, at: 60, canvas: size).height, 250 / GaugeRenderer.frame(t, e, at: 60, canvas: size).width); GaugeRenderer.draw(t, e, at: 60, in: c, canvas: size)
+            var g = g; g.size = 1; g.opacity = 1; g.x = (Double(i % across) + 0.5) * cell.width / size.width; g.y = (Double(i / across) * cell.height + 80 * u) / size.height
+            let f = GaugeRenderer.frame(g, e, at: 60, canvas: size); g.size = min(220 * u / f.width, 136 * u / f.height); GaugeRenderer.draw(g, e, at: 60, in: c, canvas: size)
+            var t = Gauge(); t.form = .text; t.options.content = name; t.options.backdrop = false; t.x = g.x; t.y = (Double(i / across) * cell.height + 171 * u) / size.height; t.size = 1; t.size = min(22 * u / GaugeRenderer.frame(t, e, at: 60, canvas: size).height, 250 * u / GaugeRenderer.frame(t, e, at: 60, canvas: size).width); GaugeRenderer.draw(t, e, at: 60, in: c, canvas: size)
         }
-        let out = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!; out.draw(c.makeImage()!, in: CGRect(origin: .zero, size: size)); try Exporter.png(out.makeImage()!, to: u)
+        let out = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!; out.draw(c.makeImage()!, in: CGRect(origin: .zero, size: size)); try Exporter.png(out.makeImage()!, to: file)
     }
 
     static func write(_ docs: URL) throws {

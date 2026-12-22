@@ -37,7 +37,8 @@ final class PreviewView: NSView {
 
     var canvasRect: CGRect {
         let c = model.canvas, b = bounds.insetBy(dx: editable ? 10 : 0, dy: editable ? 10 : 0), k = max(0.001, min(b.width / c.width, b.height / c.height))
-        return CGRect(x: b.midX - c.width * k / 2, y: b.midY - c.height * k / 2, width: c.width * k, height: c.height * k)
+        let r = CGRect(x: b.midX - c.width * k / 2, y: b.midY - c.height * k / 2, width: c.width * k, height: c.height * k)
+        return window == nil ? r : backingAlignedRect(r, options: .alignAllEdgesNearest)     // on whole screen pixels, or everything looks soft
     }
     private func still(_ f: () -> Void) { CATransaction.begin(); CATransaction.setDisableActions(true); f(); CATransaction.commit() }
 
@@ -58,7 +59,7 @@ final class PreviewView: NSView {
             if drawers.map({ $0.0 != p.drawers || $0.1 != r.size }) ?? true { drawers = (p.drawers, r.size)
                 shadeLayer.contents = Painter.shade(p.drawers, CGSize(width: 320, height: 180)).flatMap { CIContext().createCGImage($0, from: CGRect(x: 0, y: 0, width: 320, height: 180)) } }
         }
-        let scale = window?.backingScaleFactor ?? 2, size = CGSize(width: r.width * scale, height: r.height * scale), t = model.time, key = model.redraw
+        let scale = Self.usesTimer ? 2 : window?.backingScaleFactor ?? 2, size = CGSize(width: r.width * scale, height: r.height * scale), t = model.time, key = model.redraw
         guard !drawing, drawn == nil || drawn!.0 != t || drawn!.1 != key || drawn!.2 != size else { return }
         drawing = true; drawn = (t, key, size)
         let e = model.environment, gauges = p.gauges

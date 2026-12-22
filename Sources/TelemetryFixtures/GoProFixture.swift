@@ -143,28 +143,38 @@ public enum GoProFixture {
                                                mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2, mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0)
         var fmt: CMAudioFormatDescription?
         CMAudioFormatDescriptionCreate(allocator: nil, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &fmt)
-        var sound = 0
-        for f in 0..<total {
-            let t = Double(f) / o.fps
-            while Double(sound) / 48000 <= t + 0.2, Double(sound) / 48000 < o.seconds {
-                while !a.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 500_000) }
+        // Sound and picture are fed side by side. Taking turns can leave each waiting for the other for ever.
+        nonisolated(unsafe) let (writer, video, audio, pixels, format) = (w, v, a, px, fmt!)
+        @Sendable func ready(_ i: AVAssetWriterInput) async throws {
+            while !i.isReadyForMoreMediaData { guard writer.status == .writing else { throw writer.error ?? CocoaError(.fileWriteUnknown) }; try await Task.sleep(nanoseconds: 500_000) }
+        }
+        async let heard: Void = {
+            var sound = 0
+            while Double(sound) / 48000 < o.seconds {
+                try await ready(audio)
                 let pcm = (0..<4800).map { Int16(3000 * sin(Double(sound + $0) * 2 * .pi * 440 / 48000)) }
                 var block: CMBlockBuffer?, s: CMSampleBuffer?
                 CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: 9600, blockAllocator: nil, customBlockSource: nil, offsetToData: 0, dataLength: 9600, flags: 0, blockBufferOut: &block)
                 pcm.withUnsafeBytes { _ = CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: block!, offsetIntoDestination: 0, dataLength: 9600) }
-                CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: block!, formatDescription: fmt!, sampleCount: 4800, presentationTimeStamp: CMTime(value: Int64(sound), timescale: 48000), packetDescriptions: nil, sampleBufferOut: &s)
-                a.append(s!); sound += 4800
+                CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: block!, formatDescription: format, sampleCount: 4800, presentationTimeStamp: CMTime(value: Int64(sound), timescale: 48000), packetDescriptions: nil, sampleBufferOut: &s)
+                audio.append(s!); sound += 4800
             }
-            while !v.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 500_000) }
-            var b: CVPixelBuffer?
-            CVPixelBufferPoolCreatePixelBuffer(nil, px.pixelBufferPool!, &b)
-            CVPixelBufferLockBaseAddress(b!, [])
-            draw(t, o, CGContext(data: CVPixelBufferGetBaseAddress(b!), width: o.width, height: o.height, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(b!),
-                                 space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!)
-            CVPixelBufferUnlockBaseAddress(b!, [])
-            px.append(b!, withPresentationTime: CMTime(value: Int64(f) * 1001, timescale: 30000))
-        }
-        v.markAsFinished(); a.markAsFinished()
+            audio.markAsFinished()
+        }()
+        async let seen: Void = {
+            for f in 0..<total {
+                try await ready(video)
+                var b: CVPixelBuffer?
+                CVPixelBufferPoolCreatePixelBuffer(nil, pixels.pixelBufferPool!, &b)
+                CVPixelBufferLockBaseAddress(b!, [])
+                draw(Double(f) / o.fps, o, CGContext(data: CVPixelBufferGetBaseAddress(b!), width: o.width, height: o.height, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(b!),
+                                     space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!)
+                CVPixelBufferUnlockBaseAddress(b!, [])
+                pixels.append(b!, withPresentationTime: CMTime(value: Int64(f) * 1001, timescale: 30000))
+            }
+            video.markAsFinished()
+        }()
+        _ = try await (heard, seen)
         await w.finishWriting()
         if w.status != .completed { throw w.error ?? CocoaError(.fileWriteUnknown) }
     }

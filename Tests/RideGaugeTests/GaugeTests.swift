@@ -24,6 +24,47 @@ final class GaugeTests: XCTestCase {
             + ["completion", "gradient"].map { s in var g = Gauge(); g.name = s + " vertical"; g.style = GaugeStyle(rawValue: s)!; g.options.horizontal = false; return g }
     }
 
+    /// No text may touch other text or leave its gauge: every gauge and style, all units, several moments.
+    func testTextNeverCollides() {
+        let base = Self.environment(), canvas = CGSize(width: 1000, height: 1000); var bad: [String: String] = [:], looked = 0
+        func apart(_ a: [CGPoint], _ b: [CGPoint]) -> Double {      // gap along the best separating direction; below zero they overlap
+            var best = -Double.infinity
+            for q in [a, b] { for i in 0..<4 { let d = CGPoint(x: q[(i + 1) % 4].x - q[i].x, y: q[(i + 1) % 4].y - q[i].y), l = max(hypot(d.x, d.y), 1e-9); let u = a.map { ($0.x * d.y - $0.y * d.x) / l }, v = b.map { ($0.x * d.y - $0.y * d.x) / l }; best = max(best, u.min()! - v.max()!, v.min()! - u.max()!) } }
+            return best
+        }
+        var list = GaugeType.all.map { ($0.name, $0.make()) }
+        for s in GaugeStyle.allCases { for m in ["speed", "alt", "engine", "power", "gps lean", "vertical speed", "bearing", "battery", "pace", "hr", "gps accel lat", "brake pressure", "slope", "temp"] { var g = Gauge(); g.style = s; g.metric = m; list.append(("\(s.title) of \(m)", g)) } }
+        defer { Pen.seen = nil }
+        for units in UnitSystem.allCases { var look = base.look; look.units = units; look.unitChoice = [:]
+            let e = GaugeEnvironment(sources: base.sources, look: look, laps: base.laps, range: 0...180, media: TestMedia())
+            for (name, var g) in list { g.x = 0.5; g.y = 0.5; g.size = 0.9
+                for t in [3.0, 41, 60, 97, 133, 171] {
+                    let c = GaugeRenderer.canvas(8, 8)!; c.translateBy(x: 0, y: 1000); c.scaleBy(x: 1, y: -1); Pen.seen = []; GaugeRenderer.draw(g, e, at: t, in: c, canvas: canvas)
+                    let f = GaugeRenderer.frame(g, e, at: t, canvas: canvas), k = 9.0, all = Pen.seen!.filter { $0.alpha > 0.1 }; looked += all.count
+                    let slides = g.form == .value && g.style == .tape
+                    for (i, a) in all.enumerated() {
+                        for q in a.corners where !f.insetBy(dx: -0.3 * k, dy: -0.3 * k).contains(CGPoint(x: q.x, y: 1000 - q.y)) { bad["\(name): \(a.text) leaves the gauge", default: ""] = "\(units) at \(t)" }
+                        if hypot(a.corners[3].x - a.corners[0].x, a.corners[3].y - a.corners[0].y) < 2.2 * k { bad["\(name): \(a.text) is too small"] = "\(units) at \(t)" }
+                        for b in all.dropFirst(i + 1) where !slides && apart(a.corners, b.corners) < 0.2 * k { bad["\(name): \(a.text) touches \(b.text)"] = "\(units) at \(t)" }
+                    }
+                } } }
+        XCTAssertGreaterThan(looked, 10_000)
+        XCTAssertTrue(bad.isEmpty, "\(bad.count) problems:\n" + bad.map { "\($0.key) (\($0.value))" }.sorted().prefix(400).joined(separator: "\n"))
+    }
+
+    /// The project's units apply everywhere, one kind of measurement can differ, and a gauge's own unit wins.
+    func testUnits() {
+        let base = Self.environment()
+        func shown(_ metric: String, _ units: UnitSystem, _ choice: [String: String] = [:], own: String = "") -> (Double, String) {
+            var look = base.look; look.units = units; look.unitChoice = choice; var g = Gauge(); g.metric = metric; g.options.unit = own; g.options.decimals = 3
+            let r = GaugeEnvironment(sources: base.sources, look: look, laps: base.laps, range: 0...180).reading(metric, g, at: 60); return (Double(r.number.replacingOccurrences(of: ",", with: "")) ?? .nan, r.unit.symbol)
+        }
+        let kmh = shown("speed", .metric), mph = shown("speed", .imperial), kn = shown("speed", .nautical), si = shown("speed", .metric, ["speed": "m/s"]), own = shown("speed", .imperial, ["speed": "kn"], own: "m/s")
+        XCTAssertEqual([kmh.1, mph.1, kn.1, si.1, own.1], ["km/h", "mph", "kn", "m/s", "m/s"])
+        XCTAssertEqual(mph.0, kmh.0 / 1.609344, accuracy: 0.01); XCTAssertEqual(kn.0, kmh.0 / 1.852, accuracy: 0.01); XCTAssertEqual(si.0, kmh.0 / 3.6, accuracy: 0.01); XCTAssertEqual(own.0, si.0, accuracy: 0.001)
+        let m = shown("alt", .metric), ft = shown("alt", .imperial); XCTAssertEqual(ft.1, "ft"); XCTAssertEqual(ft.0, m.0 / 0.3048, accuracy: 0.01)
+    }
+
     func testEveryGaugeAndStyleDrawsAndMoves() throws {
         let e = Self.environment(), size = CGSize(width: 1920, height: 1080)
         let still: Set<String> = ["Watermark", "Title", "Picture", "Video in picture", "White balance", "F-number", "Focal length", "Coolant pressure", "Distance timer", "Thermometer", "Battery temperature", "Dive speed"]

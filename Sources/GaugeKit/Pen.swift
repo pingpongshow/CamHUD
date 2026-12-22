@@ -80,13 +80,19 @@ final class Pen {
     }
     func width(_ s: String, _ size: Double, _ weight: Double = 0.3) -> Double { layout(s, size, weight, .white).1 }
 
+    /// For tests: where each piece of text was drawn, and what it was clipped to.
+    nonisolated(unsafe) static var seen: [(text: String, corners: [CGPoint], clip: CGRect, alpha: Double)]?
+
     /// `y` is the middle of the capital letters. Shrinks to `fit` when needed. Returns the drawn width.
     @discardableResult
-    func text(_ s: String, _ x: Double, _ y: Double, _ size: Double, _ color: RGBA, _ align: Align = .center, weight: Double = 0.3, fit: Double = .infinity) -> Double {
+    func text(_ s: String, _ x: Double, _ y: Double, _ size: Double, _ color: RGBA, _ align: Align = .center, weight: Double = 0.3, fit: Double = .infinity, steady: Bool = false) -> Double {
         guard !s.isEmpty, size > 0.1 else { return 0 }
         let (l, w, cap) = layout(s, size, weight, color), k = min(1, fit / max(w, 0.001)), wide = w * k
         saved {
-            c.translateBy(x: align == .left ? x : align == .center ? x - wide / 2 : x - wide, y: y + cap * k / 2); c.scaleBy(x: k, y: -k)
+            var base = y + cap * k / 2; let m = c.ctm
+            if steady, abs(m.b) < 1e-9, abs(m.c) < 1e-9, m.d != 0 { base = ((base * m.d + m.ty).rounded() - m.ty) / m.d }
+            c.translateBy(x: align == .left ? x : align == .center ? x - wide / 2 : x - wide, y: base); c.scaleBy(x: k, y: -k)
+            if Pen.seen != nil { Pen.seen!.append((s, [CGPoint(x: 0, y: 0), CGPoint(x: w, y: 0), CGPoint(x: w, y: cap), CGPoint(x: 0, y: cap)].map { $0.applying(c.ctm) }, c.boundingBoxOfClipPath.applying(c.ctm), color.a)) }
             c.textMatrix = .identity; c.textPosition = .zero; CTLineDraw(l, c)
         }
         return wide
@@ -94,19 +100,22 @@ final class Pen {
 
     /// Number with a smaller unit beside it, centred as a pair.
     func pair(_ n: String, _ u: String, _ x: Double, _ y: Double, _ size: Double, _ color: RGBA, _ align: Align = .center, fit: Double = .infinity) {
-        let a = width(n, size, 0.4), b = u.isEmpty ? 0 : width(u, size * 0.5) + size * 0.14, k = min(1, fit / (a + b)), total = (a + b) * k
+        func across(_ z: Double) -> (Double, Double) { let a = width(n, z, 0.4); return (a, u.isEmpty ? a : a + z * 0.16 + width(u, z * 0.5)) }
+        // Measured at the size it will be drawn, since letters don't shrink exactly in proportion.
+        var z = size, (a, total) = across(z); for _ in 0..<3 where total > fit { z *= fit / total * 0.995; (a, total) = across(z) }
         let left = align == .left ? x : align == .center ? x - total / 2 : x - total
-        text(n, left, y, size * k, color, .left, weight: 0.4)
-        if !u.isEmpty { text(u, left + total, y + size * k * 0.18, size * 0.5 * k, color.opacity(0.8), .right) }
+        text(n, left, y, z, color, .left, weight: 0.4, steady: true)
+        if !u.isEmpty { text(u, left + a + z * 0.16, y + z * 0.18, z * 0.5, color.opacity(0.9), .left, steady: true) }
     }
 
     func icon(_ name: String, _ x: Double, _ y: Double, _ size: Double, _ color: RGBA) {
+        let need = size * hypot(c.ctm.a, c.ctm.b), points = need <= 110 ? 128.0 : need <= 450 ? 512 : 1536, key = "\(name) \(Int(points))"
         let img = Pen.lock.withLock { () -> CGImage? in
-            if let i = Pen.icons[name] { return i }
-            guard let s = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 128, weight: .semibold)) else { return nil }
+            if let i = Pen.icons[key] { return i }
+            guard let s = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: points, weight: .semibold)) else { return nil }
             var r = CGRect(origin: .zero, size: s.size)
             guard let i = s.cgImage(forProposedRect: &r, context: nil, hints: nil) else { return nil }
-            Pen.icons[name] = i; return i
+            Pen.icons[key] = i; return i
         }
         guard let img else { return }
         let w = Double(img.width), h = Double(img.height), k = size / max(w, h), r = CGRect(x: x - w * k / 2, y: y - h * k / 2, width: w * k, height: h * k)
@@ -125,6 +134,7 @@ final class Pen {
         let w = h * 0.52, gap = h * 0.16, t = h * 0.115
         let total = s.reduce(0.0) { $0 + (".:".contains($1) ? t * 1.6 : w + gap) } - gap
         var px = x - total / 2; let top = y - h / 2
+        if Pen.seen != nil { let r = CGRect(x: px, y: top, width: total, height: h); Pen.seen!.append((s, [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)].map { $0.applying(c.ctm) }, .infinite, on.a)) }
         func bar(_ a: (Double, Double), _ b: (Double, Double), _ lit: Bool) {
             let horizontal = a.1 == b.1, g = t * 0.12
             let (x0, y0, x1, y1) = (px + a.0, top + a.1, px + b.0, top + b.1), q = t / 2

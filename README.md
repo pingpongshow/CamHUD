@@ -4,8 +4,8 @@ Live gauges on your action videos, from the data your camera or logger recorded.
 
 ![The editor](docs/images/editor.png)
 
-- **102 gauges in 24 styles**: speed, route, maps, laps, heart rate, power, lean, G-force, engine, flight, diving and more
-- **23 ready-made layouts** for cycling, moto, cars, drones, flying, sailing, snow, diving and eFoil
+- **103 gauges in 24 styles**: speed, route, maps, laps, heart rate, power, lean, G-force, engine, flight, diving and more
+- **24 ready-made layouts** for cycling, moto, cars, drones, flying, sailing, snow, diving and eFoil
 - **Reads** GoPro, Insta360 and DJI video, and FIT, GPX, TCX, KML, CSV, NMEA, IGC, VBO, SRT and JSON
 - **Lines up** separate logs by comparing speeds, or by clock
 - **Exports** HEVC, H.264, or gauges on a transparent background for your editor

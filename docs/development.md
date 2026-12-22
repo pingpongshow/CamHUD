@@ -52,6 +52,10 @@ Add a case to `GaugeStyle`, its size in `GaugeRenderer.design`, and its drawing 
 
 Add an entry to `GaugeType.all`. If it needs its own drawing, add a case to `GaugeForm` and draw it in `Special.swift`.
 
+### Checking how gauges look
+
+`scripts/collisions.sh` lists any gauge whose text touches other text, leaves the gauge or is too small. Run it after changing how a gauge is drawn. Build first with `swift build --build-tests`.
+
 ### Rules worth knowing
 
 - **Draw gauges in `GaugeRenderer.canvas`, not an 8-bit picture.** On macOS 26, drawing several 8-bit pictures at once can paint translucent shapes in the wrong colour, which flickers. `RepeatTests` checks this.

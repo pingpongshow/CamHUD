@@ -71,7 +71,7 @@ public enum Exporter {
 
         // Picture
         let pixels = size.width * size.height
-        let automatic = showVideo && line.dataRate > 0 ? max(line.dataRate * max(pixels / (line.size.width * line.size.height), 0.25), pixels * 2) : pixels * fps * 0.1
+        let automatic = showVideo && line.dataRate > 0 ? max(line.dataRate * 1.2 * max(pixels / (line.size.width * line.size.height), 0.25), pixels * fps * 0.12) : pixels * fps * 0.12     // room for crisp gauge edges
         var settings: [String: Any] = [AVVideoWidthKey: size.width, AVVideoHeightKey: size.height]
         switch x.format {
         case .prores4444: settings[AVVideoCodecKey] = AVVideoCodecType.proRes4444

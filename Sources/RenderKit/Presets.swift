@@ -40,7 +40,7 @@ public struct Preset: Identifiable, Sendable {
         case .path, .map, .pathCompass, .lapTimer, .sectorTimes, .coordinates: return any("track")
         case .cornerSpeeds, .sprint, .dashboard: return any("speed")
         case .distanceTimer: return any("distance")
-        case .attitude, .orientation: return any("roll", "pitch")
+        case .attitude, .horizon, .orientation: return any("roll", "pitch")
         case .headingIndicator: return any("heading", "bearing")
         case .headingBearing: return any("heading") && any("bearing")
         case .turnCoordinator: return any("turn rate")
@@ -84,8 +84,11 @@ public struct Preset: Identifiable, Sendable {
             g("Timecode", 0.08, 0.05, 0.2), g("Coordinates", 0.92, 0.05, 0.16), g("GPS path", 0.92, 0.24, 0.24)]),
         .init("Aviation", "airplane", "The classic six instruments", Palette(0xFF9F1C, 0x2EC4FF), units: .nautical, gauges: [
             g("Airspeed indicator", 0.08, 0.63, 0.23), g("Attitude indicator", 0.22, 0.63, 0.23), g("Altimeter", 0.36, 0.63, 0.23), g("Turn coordinator", 0.08, 0.87, 0.23), g("Heading indicator", 0.22, 0.87, 0.23), g("Vertical speed indicator", 0.36, 0.87, 0.23), g("Dynamic map", 0.9, 0.81, 0.32) { $0.options.zoom = 6000 }]),
+        .init("Glass cockpit", "rectangle.split.3x1", "Modern flight display: horizon between tapes", Palette(0xFFD23F, 0x2EC4FF), units: .nautical, gauges: [
+            g("Airspeed indicator", 0.09, 0.76, 0.36) { $0.form = .value; $0.style = .tape; $0.name = "Airspeed" }, g("Attitude indicator", 0.272, 0.76, 0.36) { $0.options.square = true }, g("Altitude", 0.454, 0.76, 0.36, .tape),
+            g("Vertical speed", 0.61, 0.92, 0.2, .mini), g("Heading indicator", 0.61, 0.72, 0.26), g("Dynamic map", 0.89, 0.8, 0.32) { $0.options.zoom = 6000 }]),
         .init("Plane head-up display", "viewfinder", "Tapes and horizon in green", Palette(0x5CFF8F, 0x5CFF8F, text: 0x5CFF8F, shade: RGBA(0, 0, 0, 0.12)), units: .nautical, gauges: [
-            g("Airspeed indicator", 0.3, 0.5, 0.36) { $0.form = .value; $0.style = .tape; $0.name = "Airspeed" }, g("Altitude", 0.7, 0.5, 0.36, .tape), g("Heading", 0.5, 0.16, 0.26, .protractor), g("Pitch angle", 0.5, 0.5, 0.34, .tilt) { $0.options.backdrop = false }, g("Vertical speed", 0.86, 0.5, 0.18, .mini), g("Acceleration (GPS)", 0.17, 0.5, 0.18)]),
+            g("Airspeed indicator", 0.29, 0.5, 0.36) { $0.form = .value; $0.style = .tape; $0.name = "Airspeed" }, g("Altitude", 0.71, 0.5, 0.36, .tape), g("Heading", 0.5, 0.16, 0.26, .protractor), g("Head-up horizon", 0.5, 0.52, 0.46), g("Vertical speed", 0.86, 0.5, 0.18, .mini), g("Acceleration (GPS)", 0.155, 0.5, 0.18)]),
         .init("Drone", "paperplane.fill", "Height, distance home, gimbal and camera", Palette(0x2EC4FF, 0xFFD23F), gauges: [
             g("Height above start", 0.07, 0.94, 0.17), g("Speedometer", 0.2, 0.94, 0.17, .mini), g("Vertical speed", 0.35, 0.94, 0.15), g("Distance home", 0.5, 0.94, 0.17), g("Battery", 0.91, 0.05, 0.15), g("Dynamic map", 0.91, 0.82, 0.28), g("Gimbal pitch", 0.65, 0.93, 0.14), g("Thumbsticks", 0.09, 0.8, 0.15),
             g("ISO", 0.06, 0.05, 0.13), g("Shutter speed", 0.17, 0.05, 0.13), g("F-number", 0.28, 0.05, 0.13), g("White balance", 0.39, 0.05, 0.13)]),

@@ -131,10 +131,10 @@ extension Artist {
         for (i, s) in ["N", "E", "S", "W"].enumerated() { let q = Pen.at(Double(i) * 90, 34, c, c); p.text(s, q.x, q.y, 8, i == 0 ? up : text.opacity(0.9), weight: 0.4) }
         let tones = [main, path, down]
         for (i, id) in ids.enumerated() { guard let v = e.reading(id, g, at: t).value else { continue }
-            if id == "wind direction" { p.shape([Pen.at(v, 24, c, c), Pen.at(v - 7, 44, c, c), Pen.at(v, 40, c, c), Pen.at(v + 7, 44, c, c)], tones[i]) }    // points the way the wind blows
-            else { p.needle(c, c, v, tip: 42 - Double(i) * 5, tail: 0, half: 1.8, tones[i]) } }
+            if id == "wind direction" { p.shape([Pen.at(v, 26, c, c), Pen.at(v - 7, 44, c, c), Pen.at(v, 40, c, c), Pen.at(v + 7, 44, c, c)], tones[i]) }    // points the way the wind blows
+            else { let half = i == ids.count - 1 ? 3.6 : 7.5; p.shape([Pen.at(v, 46, c, c), Pen.at(v - half, 35, c, c), Pen.at(v, 37.5, c, c), Pen.at(v + half, 35, c, c)], tones[i]) } }     // the last is narrower, so both show when they agree
         if g.form == .windCompass { let s = e.reading("wind speed", g, at: t); p.circle(c, c, 21, RGBA(hex: 0x0A0F17, 0.8)); number(s.text(s.value, o.decimals ?? 1), c, 48, 15, nil, fit: 32); label(s.unitText, c, 60, 7) }
-        else { for (i, id) in ids.enumerated() { let y = 50 + (Double(i) - Double(ids.count - 1) / 2) * 11, s = e.reading(id, g, at: t); p.box(CGRect(x: 26, y: y - 5, width: 48, height: 10), 3, RGBA(hex: 0x0A0F17, 0.78)); p.text(names[id] ?? "", 29, y, 6.5, tones[i], .left, weight: 0.4); p.text(s.value == nil ? "--" : "\(Int(s.value!.rounded()) % 360)°", 71, y, 8 * o.text.size, text, .right, weight: 0.4) } }
+        else { for (i, id) in ids.enumerated() { let y = 50 + (Double(i) - Double(ids.count - 1) / 2) * 11, s = e.reading(id, g, at: t); p.box(CGRect(x: 26, y: y - 5, width: 48, height: 10), 3, RGBA(hex: 0x0A0F17, 0.9)); p.text(names[id] ?? "", 28.5, y, 6, tones[i], .left, weight: 0.4); p.text(s.value == nil ? "--" : "\(Int(s.value!.rounded()) % 360)°", 72, y, 7.8 * o.text.size, text, .right, weight: 0.4) } }
     }
 
     // MARK: Time
@@ -240,8 +240,8 @@ extension Artist {
         for i in 0..<n { let k = (Double(i) + 0.5) / Double(n), a = -49 + 98 * k, c = k > red ? up : k > red - 0.18 ? RGBA(hex: 0xFFD23F) : main; p.arc(w / 2, 104, 88, from: a - 1.6, to: a + 1.6, width: 9 * o.thickness, k <= f ? c : text.opacity(0.18)) }
         number(v.number, w / 2, 62, 36, nil, fit: 84); label(v.unitText, w / 2, 86, 9)
         p.text(z.data == nil ? "-" : z.value.map { Int($0) == 0 ? "N" : "\(Int($0))" } ?? "-", 23, 88, 26, main, weight: 0.5); p.text("GEAR", 23, 107, 6.5, faint)
-        p.text(q.value.map { "\(Int(($0 / 10).rounded()) * 10)" } ?? "--", w - 26, 90, 14, f > red ? up : text, weight: 0.4, fit: 44); p.text("RPM", w - 26, 107, 6.5, faint)
-        for (i, id) in ["throttle", "brake"].enumerated() { let x = e.reading(id, g, at: t); guard x.data != nil else { continue }; let b = CGRect(x: w / 2 - 30, y: 98 + Double(i) * 8, width: 60, height: 4.5); p.box(b, 2, track); p.box(CGRect(x: b.minX, y: b.minY, width: b.width * x.f, height: b.height), 2, i == 0 ? down : up) }
+        p.text(q.value.map { "\(Int(($0 / 10).rounded()) * 10)" } ?? "--", w - 25, 90, 14, f > red ? up : text, weight: 0.4, fit: 38); p.text("RPM", w - 25, 107, 6.5, faint)
+        for (i, id) in ["throttle", "brake"].enumerated() { let x = e.reading(id, g, at: t); guard x.data != nil else { continue }; let b = CGRect(x: w / 2 - 25, y: 98 + Double(i) * 8, width: 50, height: 4.5); p.box(b, 2, track); p.box(CGRect(x: b.minX, y: b.minY, width: b.width * x.f, height: b.height), 2, i == 0 ? down : up) }
     }
 
     func pair(_ a: String, _ b: String, _ name: String) {
@@ -277,7 +277,7 @@ extension Artist {
         icon(18, 18, 15, z.map { use[$0] } ?? faint)
         if o.text.show { p.pair(r.number, r.unitText, 31, 17, 20 * o.text.size, text, .left, fit: 70) }
         label(z.map { "Z\($0 + 1) \(names[$0])" } ?? (v == nil ? "" : "Below zone 1"), w - 10, 17, 11, .right, fit: 80, z.map { use[$0] } ?? faint)
-        if let v { let f: Double = z.map { (Double($0) + min((v - edges[$0]) / (edges[$0 + 1] - edges[$0]), 1)) / Double(n) } ?? 0, x = 10 + (w - 20) * f; p.shape([(x, 35), (x - 3.5, 29.5), (x + 3.5, 29.5)], text) }
+        if let v { let f: Double = z.map { (Double($0) + min((v - edges[$0]) / (edges[$0 + 1] - edges[$0]), 1)) / Double(n) } ?? 0, x = min(max(10 + (w - 20) * f, 13.5), w - 13.5); p.shape([(x, 35), (x - 3.5, 29.5), (x + 3.5, 29.5)], text) }
     }
 
     func gForce() {
@@ -330,17 +330,41 @@ extension Artist {
 
     func attitude() {
         let roll = e.reading("roll", g, at: t).value, pitch = e.reading("pitch", g, at: t).value, k = 1.15
-        p.circle(50, 50, 49, RGBA(hex: 0x2A2F37))
+        if o.square { p.box(CGRect(x: 1, y: 1, width: 98, height: 98), 8, RGBA(hex: 0x2A2F37)) } else { p.circle(50, 50, 49, RGBA(hex: 0x2A2F37)) }
         p.saved {
             p.c.addPath(o.square ? CGPath(roundedRect: CGRect(x: 4, y: 4, width: 92, height: 92), cornerWidth: 6, cornerHeight: 6, transform: nil) : CGPath(ellipseIn: CGRect(x: 4, y: 4, width: 92, height: 92), transform: nil)); p.c.clip()
             p.turned(-(roll ?? 0), 50, 50) {
                 let y = 50 + (pitch ?? 0) * k; p.c.setFillColor(RGBA(hex: 0x2F7FD1).cg); p.c.fill(CGRect(x: -60, y: -300, width: 220, height: 300 + y)); p.c.setFillColor(RGBA(hex: 0x7A5230).cg); p.c.fill(CGRect(x: -60, y: y, width: 220, height: 400)); p.line(-60, y, 160, y, 1.2, .white)
-                p.clip(CGRect(x: 10, y: 18, width: 80, height: 64), 0) { for d in stride(from: -90, through: 90, by: 5) where d != 0 { let q = y - Double(d) * k, l = d % 10 == 0 ? 13.0 : 6; p.line(50 - l, q, 50 + l, q, 0.9, .white); if d % 10 == 0 { p.text("\(abs(d))", 50 - l - 5, q, 5.5, .white); p.text("\(abs(d))", 50 + l + 5, q, 5.5, .white) } } }
+                p.clip(CGRect(x: 10, y: 18, width: 80, height: 64), 0) { for d in stride(from: -90, through: 90, by: 5) where d != 0 { let q = y - Double(d) * k; guard abs(q - 50) < 31 else { continue }; let l = d % 10 == 0 ? 13.0 : 6; p.line(50 - l, q, 50 + l, q, 0.9, .white); if d % 10 == 0 { p.text("\(abs(d))", 50 - l - 5, q, 5.5, .white); p.text("\(abs(d))", 50 + l + 5, q, 5.5, .white) } } }
                 for d in [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60] { p.line(Pen.at(Double(d), 45, 50, 50), Pen.at(Double(d), d % 30 == 0 ? 39 : 41.5, 50, 50), 1.1, .white) }
             }
         }
-        p.shape([(50, 13), (47, 18), (53, 18)], main); p.line(24, 50, 40, 50, 2.6, main); p.line(40, 50, 40, 54, 2.6, main); p.line(60, 50, 76, 50, 2.6, main); p.line(60, 50, 60, 54, 2.6, main); p.circle(50, 50, 1.9, main)
+        p.shape([(50, 13), (47, 18), (53, 18)], main); p.line(9, 50, 25, 50, 2.6, main); p.line(23.7, 50, 23.7, 54, 2.6, main); p.line(75, 50, 91, 50, 2.6, main); p.line(76.3, 50, 76.3, 54, 2.6, main); p.circle(50, 50, 1.9, main)
         if roll == nil && pitch == nil { p.box(CGRect(x: 25, y: 60, width: 50, height: 13), 3, RGBA(0, 0, 0, 0.7)); p.text("No attitude data", 50, 66.5, 6, up, fit: 46) }
+    }
+
+    /// Only lines, so the view stays clear: horizon, pitch ladder and bank scale.
+    func horizon() {
+        let roll = e.reading("roll", g, at: t).value, pitch = e.reading("pitch", g, at: t).value, k = 1.7, thick = o.thickness
+        p.saved {
+            p.c.addEllipse(in: CGRect(x: 6, y: 6, width: 88, height: 88)); p.c.clip()
+            p.turned(-(roll ?? 0), 50, 50) {
+                let y = 50 + (pitch ?? 0) * k
+                p.line(-60, y, 38, y, 1.1 * thick, text); p.line(62, y, 160, y, 1.1 * thick, text)
+                if o.ticks.show { for d in stride(from: -90, through: 90, by: 10) where d != 0 {
+                    let q = y - Double(d) * k, tip = d > 0 ? 3.0 : -3; guard abs(q - 50) < 30 else { continue }
+                    for side in [-1.0, 1] {
+                        if d > 0 { p.line(50 + side * 12, q, 50 + side * 27, q, 0.9 * thick, text) } else { for i in 0..<3 { p.line(50 + side * (12 + Double(i) * 5.4), q, 50 + side * (16 + Double(i) * 5.4), q, 0.9 * thick, text) } }      // dashed below the horizon
+                        p.line(50 + side * 27, q, 50 + side * 27, q + tip, 0.9 * thick, text)
+                        if o.ticks.numbers { p.text("\(abs(d))", 50 + side * 32, q, 5, text) }
+                    }
+                } }
+            }
+        }
+        if o.ticks.show { for d in [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60] { let a = Double(d); p.line(Pen.at(a, 44, 50, 50), Pen.at(a, d % 30 == 0 ? 48.5 : 46.5, 50, 50), 0.9 * thick, text) } }
+        let a = min(max(-(roll ?? 0), -62), 62); p.turned(a, 50, 50) { p.shape([(50, 7), (47.6, 11.5), (52.4, 11.5)], main) }
+        p.ring(50, 50, 3, 1.2 * thick, main); p.line(38, 50, 47, 50, 1.2 * thick, main); p.line(53, 50, 62, 50, 1.2 * thick, main); p.line(50, 47, 50, 43, 1.2 * thick, main)
+        if roll == nil && pitch == nil { p.text("No attitude data", 50, 66, 6, up, fit: 60) }
     }
 
     func headingIndicator() {
@@ -366,7 +390,7 @@ extension Artist {
     func verticalSpeed() {
         bezel(); let v = e.reading("vertical speed", g, at: t), u = v.unit.symbol, top = o.maximum ?? (u == "ft/min" ? 2000 : u == "m/s" ? 10 : u == "m/min" ? 600 : 40)
         func a(_ x: Double) -> Double { 270 + min(max(x / top, -1), 1) * 170 }
-        for i in -10...10 { let f = Double(i) / 10, big = i % 5 == 0; p.line(Pen.at(a(top * f), 44, 50, 50), Pen.at(a(top * f), big ? 37 : 41, 50, 50), big ? 1.6 : 0.8, ink); if big { let q = Pen.at(a(top * f), 30, 50, 50); p.text(Ticks.text(abs(top * f) / (u == "ft/min" ? 1000 : 1)), q.x, q.y, 7.5, ink, weight: 0.4) } }
+        for i in -10...10 { let f = Double(i) / 10, big = i % 5 == 0; p.line(Pen.at(a(top * f), 44, 50, 50), Pen.at(a(top * f), big ? 37 : 41, 50, 50), big ? 1.6 : 0.8, ink); if big { let q = abs(i) == 10 ? CGPoint(x: 80, y: 50) : Pen.at(a(top * f), 30, 50, 50); if i == -10 { continue }; p.text(Ticks.text(abs(top * f) / (u == "ft/min" ? 1000 : 1)), q.x, q.y, 7.5, ink, weight: 0.4) } }
         p.text("UP", 26, 38, 5, ink.opacity(0.8)); p.text("DOWN", 28, 62, 5, ink.opacity(0.8)); label(u == "ft/min" ? "x1000 ft/min" : u, 62, 62, 5.5)
         if o.text.show { p.text(v.number, 62, 38, 8, ink) }
         if let x = v.value { p.needle(50, 50, a(x), tip: 40, tail: 9, half: 2, main) }; p.circle(50, 50, 4, RGBA(hex: 0x3A414C))
@@ -375,10 +399,11 @@ extension Artist {
     func altimeter() {
         bezel(); let id = e.source(for: g, metric: "baro alt") != nil && g.metric != "alt" ? "baro alt" : "alt", v = e.reading(id, g, at: t), x = v.value
         for i in 0..<50 { let q = Double(i) * 7.2, big = i % 5 == 0; p.line(Pen.at(q, 44, 50, 50), Pen.at(q, big ? 38 : 41, 50, 50), big ? 1.5 : 0.7, ink); if big { let z = Pen.at(q, 32, 50, 50); p.text("\(i / 5)", z.x, z.y, 9, ink, weight: 0.4) } }
-        p.box(CGRect(x: 31, y: 56, width: 38, height: 11), 2, RGBA(hex: 0x20252D)); p.text(v.number, 50, 61.5, 8, ink, weight: 0.4, fit: 34); label("ALT \(v.unit.symbol)", 50, 71.5, 5)
         if let b = e.source(for: g, metric: "barometer setting").flatMap({ $0.data.series("barometer setting")?.value(at: $0.link.data(t)) }) { p.text(String(format: "%.2f", b), 70, 50, 5.5, ink) }
         if let x { p.needle(50, 50, x / 10_000 * 360 , tip: 24, tail: 6, half: 3, ink.opacity(0.85)); p.needle(50, 50, x.truncatingRemainder(dividingBy: 1000) / 1000 * 360, tip: 41, tail: 9, half: 1.8, main) }
         p.circle(50, 50, 4, RGBA(hex: 0x3A414C))
+        // Over the needles, so the number can always be read.
+        p.box(CGRect(x: 33, y: 56, width: 34, height: 18), 2, RGBA(hex: 0x20252D, 0.94)); p.text(v.number, 50, 61.5, 8, ink, weight: 0.4, fit: 30); label("ALT \(v.unit.symbol)", 50, 70, 4.8)
     }
 
     func airspeed() {

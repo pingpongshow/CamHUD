@@ -172,7 +172,7 @@ struct StylePicker: View {
     var body: some View {
         ScrollView { LazyVGrid(columns: Array(repeating: GridItem(.fixed(108)), count: 4), spacing: 8) {
             ForEach(GaugeStyle.allCases, id: \.self) { s in
-                Button { pick(s) } label: { VStack(spacing: 3) { Image(nsImage: Thumbs.image(sample(s), key: "style \(s) \(gauge.metric)", CGSize(width: 96, height: 58))).resizable().scaledToFit().frame(width: 96, height: 58); Text(s.title).font(.caption).lineLimit(1) }.padding(5).background(RoundedRectangle(cornerRadius: 7).fill(gauge.style == s ? Color.accentColor.opacity(0.35) : Color(white: 0.3, opacity: 0.35))) }.buttonStyle(.plain)
+                Button { pick(s) } label: { VStack(spacing: 3) { Image(nsImage: Thumbs.image(sample(s), key: "style \(s) \(gauge.metric)", CGSize(width: 96, height: 58))).resizable().interpolation(.high).scaledToFit().frame(width: 96, height: 58); Text(s.title).font(.caption).lineLimit(1) }.padding(5).background(RoundedRectangle(cornerRadius: 7).fill(gauge.style == s ? Color.accentColor.opacity(0.35) : Color(white: 0.3, opacity: 0.35))) }.buttonStyle(.plain)
             } }.padding(12) }.frame(width: 476, height: 440)
     }
     private func sample(_ s: GaugeStyle) -> Gauge { var g = gauge; g.style = s; g.options = GaugeOptions(); return g }

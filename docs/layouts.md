@@ -14,6 +14,7 @@ Choose **Layouts** in the toolbar. A layout replaces your gauges, and you can un
 | Dashcam | Plain facts along the bottom |
 | Crash analysis | Forces, speed history and exact time |
 | Aviation | The classic six instruments |
+| Glass cockpit | Modern flight display: horizon between tapes |
 | Plane head-up display | Tapes and horizon in green |
 | Drone | Height, distance home, gimbal and camera |
 | Sailing | Wind, course, speed in knots |

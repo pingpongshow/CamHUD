@@ -11,14 +11,14 @@ import TelemetryKit
         if let i = kept.object(forKey: key as NSString) { return i }
         var q = g; q.x = 0.5; q.y = 0.5; q.opacity = 1; q.hidden = false; q.rotation = 0; q.visible = TrimRange(); q.source = nil; q.size = 1; if q.metric.isEmpty { q.metric = "battery" }
         q.options.mapStyle = .none
-        let e = OptionProbe.sample, f = GaugeRenderer.frame(q, e, at: 60, canvas: CGSize(width: 1000, height: 1000)), k = min(box.width * 1.9 / f.width, box.height * 1.9 / f.height)
+        let e = OptionProbe.sample, f = GaugeRenderer.frame(q, e, at: 60, canvas: CGSize(width: 1000, height: 1000)), k = min(box.width * 3.8 / f.width, box.height * 3.8 / f.height)
         q.size = k; let canvas = CGSize(width: 1000, height: 1000)
-        let i = GaugeRenderer.image(q, e, at: 60, canvas: canvas).map { NSImage(cgImage: $0.image, size: CGSize(width: Double($0.image.width) / 2, height: Double($0.image.height) / 2)) } ?? NSImage(size: box)
+        let i = GaugeRenderer.image(q, e, at: 60, canvas: canvas).map { NSImage(cgImage: $0.image, size: CGSize(width: Double($0.image.width) / 4, height: Double($0.image.height) / 4)) } ?? NSImage(size: box)
         kept.setObject(i, forKey: key as NSString); return i
     }
     static func layout(_ p: Preset) -> NSImage {
         if let i = kept.object(forKey: "layout \(p.name)" as NSString) { return i }
-        let W = 480, H = 270; var q = Project(); p.apply(to: &q)
+        let W = 1280, H = 720; var q = Project(); p.apply(to: &q)
         let c = GaugeRenderer.canvas(W, H)!
         c.setFillColor(CGColor(srgbRed: 0.24, green: 0.31, blue: 0.36, alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: W, height: H)); c.translateBy(x: 0, y: CGFloat(H)); c.scaleBy(x: 1, y: -1)
         let s = OptionProbe.sample, e = GaugeEnvironment(sources: s.sources, look: q.look, laps: s.laps, range: s.range)

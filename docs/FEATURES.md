@@ -6,10 +6,12 @@
 
 | Feature | Checked |
 |---|---|
-| 102 gauges in 10 groups draw, and move with the data | Tested |
+| 103 gauges in 10 groups draw, and move with the data | Tested |
 | 24 styles, each with every measurement, missing data and odd limits | Tested |
+| Metric, imperial and nautical units, a unit for each measurement, and a unit for one gauge | Tested |
 | Every setting changes at least one gauge | Tested |
 | Settings shown are only those that affect the gauge | Tested |
+| No text touches other text, leaves its gauge or gets too small, for every gauge and style in all three unit systems | Tested |
 | Drawing the same moment twice gives the same picture | Tested |
 | Colours: whole project, and per gauge | Tested |
 | Title, text, label, icon and ticks: show, size, place | Tested |
@@ -20,7 +22,7 @@
 
 | Feature | Checked |
 |---|---|
-| 23 ready-made layouts; no gauge overlaps another or leaves the picture | Tested |
+| 24 ready-made layouts; no gauge overlaps another or leaves the picture | Tested |
 | Save, open and share your own | Tested |
 
 ## Data
@@ -69,7 +71,7 @@
 | 360 placement | Tested by position; not viewed in a headset |
 | HDR video | Not tested. A warning is shown. |
 | Timecode track | Tested that it's there; not opened in an editor |
-| Speed, 30 s of 4K on an M2 Max | 69 to 104 frames per second, depending on layout |
+| Speed, 30 s of 4K on an M2 Max | 54 to 104 frames per second, depending on layout |
 
 ## Not included
 

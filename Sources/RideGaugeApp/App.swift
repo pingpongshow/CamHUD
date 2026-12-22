@@ -205,7 +205,7 @@ struct AddGauge: View {
                 if !list.isEmpty { Text(g).font(.headline)
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(132)), count: 6), spacing: 10) { ForEach(list) { t in
                         let q = t.make(), ok = m.environment.sources.isEmpty || t.name == "Custom data" || Preset.hasData(q, m.environment) || q.form == .image || q.form == .video
-                        Button { m.add(t); dismiss() } label: { VStack(spacing: 4) { Image(nsImage: Thumbs.image(q, key: "add \(t.name)", CGSize(width: 116, height: 66))).resizable().scaledToFit().frame(width: 116, height: 66); Text(t.name).font(.caption).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center) }.padding(7).frame(width: 132).background(RoundedRectangle(cornerRadius: 8).fill(Color(white: 0.3, opacity: 0.35))).opacity(ok ? 1 : 0.4) }.buttonStyle(.plain).help(ok ? t.name : "Your data has nothing for this gauge") } } }
+                        Button { m.add(t); dismiss() } label: { VStack(spacing: 4) { Image(nsImage: Thumbs.image(q, key: "add \(t.name)", CGSize(width: 116, height: 66))).resizable().interpolation(.high).scaledToFit().frame(width: 116, height: 66); Text(t.name).font(.caption).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center) }.padding(7).frame(width: 132).background(RoundedRectangle(cornerRadius: 8).fill(Color(white: 0.3, opacity: 0.35))).opacity(ok ? 1 : 0.4) }.buttonStyle(.plain).help(ok ? t.name : "Your data has nothing for this gauge") } } }
             } }.padding(16) }
         }.frame(width: 880, height: 640)
     }
@@ -219,7 +219,7 @@ struct Layouts: View {
             ScrollView { VStack(alignment: .leading, spacing: 12) {
                 if !m.patterns.isEmpty { Text("Saved").font(.headline); ForEach(m.patterns, id: \.self) { p in HStack { Button(p) { m.usePattern(p); dismiss() }; Spacer(); Button("Delete", role: .destructive) { m.deletePattern(p) }.controlSize(.small) } } }
                 Text("Ready-made").font(.headline)
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(196)), count: 4), spacing: 12) { ForEach(Preset.all) { p in Button { m.apply(p); dismiss() } label: { VStack(alignment: .leading, spacing: 3) { Image(nsImage: Thumbs.layout(p)).resizable().aspectRatio(16 / 9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 6)); Label(p.name, systemImage: p.symbol).font(.callout.bold()); Text(p.about).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true) }.frame(width: 196) }.buttonStyle(.plain) } }
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(196)), count: 4), spacing: 12) { ForEach(Preset.all) { p in Button { m.apply(p); dismiss() } label: { VStack(alignment: .leading, spacing: 3) { Image(nsImage: Thumbs.layout(p)).resizable().interpolation(.high).aspectRatio(16 / 9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 6)); Label(p.name, systemImage: p.symbol).font(.callout.bold()); Text(p.about).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true) }.frame(width: 196) }.buttonStyle(.plain) } }
                 Text("Using a layout replaces the gauges you have now. You can undo it.").font(.caption).foregroundStyle(.secondary)
             }.padding(16) }
         }.frame(width: 880, height: 640)

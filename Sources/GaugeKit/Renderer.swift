@@ -52,6 +52,7 @@ public enum GaugeRenderer {
             let p = Pen(ctx, font: e.look.font), k = g.options.text.size
             s = CGSize(width: max(20, lines.map { p.width($0, 22 * k, 0.4) }.max() ?? 0) + 16, height: Double(lines.count) * 28 * k + 8)
         } else if g.form == .image, let i = e.media?.picture(g.options.content) { s.width = 100 * Double(i.width) / Double(max(i.height, 1)) }
+        if g.form == .sectorTimes { s.height = min(100, 24 + 20 * Double(max(e.laps.sectors.count, 1))) }
         if g.options.title.show { s.height += 16 * g.options.title.size }
         return s
     }
@@ -91,7 +92,7 @@ public enum GaugeRenderer {
         c.translateBy(x: f.midX, y: f.midY); c.rotate(by: g.rotation * .pi / 180); c.scaleBy(x: k, y: k); c.translateBy(x: -f.width / k / 2, y: -f.height / k / 2)
         c.setAlpha(alpha)
         if e.look.shadow > 0 {
-            let blur = 2.2 * k * abs(c.userSpaceToDeviceSpaceTransform.a / max(c.ctm.a, 1e-9))
+            let blur = 1.1 * k * abs(c.userSpaceToDeviceSpaceTransform.a / max(c.ctm.a, 1e-9))
             c.setShadow(offset: .zero, blur: blur, color: RGBA(0, 0, 0, e.look.shadow).cg)
         }
         let pad = 5.0
@@ -133,6 +134,7 @@ final class Artist {
     let g: Gauge, e: GaugeEnvironment, t: Double, p: Pen, o: GaugeOptions
     var w: Double, h: Double
     let pixels: Double
+    var taken: [CGRect] = []        // where a dial's numbers are
     let main, path, text, up, down, shade, track, faint: RGBA
     lazy var r = e.reading(g.metric, g, at: t)
 
@@ -141,7 +143,7 @@ final class Artist {
         let q = e.look.palette, c = g.colors
         main = c.main ?? q.main; path = c.path ?? q.path; text = c.text ?? q.text; up = c.up ?? q.up; down = c.down ?? q.down
         shade = g.options.backdrop ? (c.shade ?? q.shade) : RGBA(0, 0, 0, 0)
-        track = (c.text ?? q.text).opacity(0.22); faint = (c.text ?? q.text).opacity(0.72)
+        track = (c.text ?? q.text).opacity(0.22); faint = (c.text ?? q.text).opacity(0.86)
     }
 
     /// Colour for the current value.
@@ -182,6 +184,7 @@ final class Artist {
         case .coordinates: coordinates()
         case .dashboard: dashboard()
         case .attitude: attitude()
+        case .horizon: horizon()
         case .headingIndicator: headingIndicator()
         case .turnCoordinator: turnCoordinator()
         case .vsi: verticalSpeed()

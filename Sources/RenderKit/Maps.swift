@@ -135,7 +135,7 @@ public final class MediaStore: MediaSource, @unchecked Sendable {
             if let i = pictures[p] { return i }
             let u = URL(fileURLWithPath: p) as CFURL
             var i = CGImageSourceCreateWithURL(u, nil).flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 4096, kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary) }
-            if i == nil, let n = NSImage(contentsOfFile: p) { var r = CGRect(x: 0, y: 0, width: 1024, height: 1024 * n.size.height / max(n.size.width, 1)); i = n.cgImage(forProposedRect: &r, context: nil, hints: nil) }   // SVG and PDF
+            if i == nil, let n = NSImage(contentsOfFile: p) { var r = CGRect(x: 0, y: 0, width: 3072, height: 3072 * n.size.height / max(n.size.width, 1)); i = n.cgImage(forProposedRect: &r, context: nil, hints: nil) }   // SVG and PDF
             pictures[p] = .some(i); return i
         }
     }

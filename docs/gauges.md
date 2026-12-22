@@ -39,7 +39,7 @@ Any gauge that shows one measurement can use any of these 24 styles.
 
 ## Gauges
 
-There are 102, in 10 groups.
+There are 103, in 10 groups.
 
 ### Movement
 
@@ -155,6 +155,7 @@ There are 102, in 10 groups.
 | Airspeed indicator | Its own design | title, text and size, decimals, unit, label, highest, smoothing, from lowest value, main colour, text colour, part of the data |
 | Altimeter | Its own design | title, decimals, unit, label, smoothing, from lowest value, main colour, text colour, part of the data |
 | Attitude indicator | Its own design | title, square frame, main colour, part of the data |
+| Head-up horizon | Its own design | title, ticks, tick numbers, thickness, main colour, text colour, part of the data |
 | Heading indicator | Its own design | title, text and size, main colour, part of the data |
 | Turn coordinator | Its own design | title, part of the data |
 | Vertical speed indicator | Its own design | title, text and size, decimals, unit, label, highest, smoothing, from lowest value, main colour, text colour, part of the data |
