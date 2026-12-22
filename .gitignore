@@ -1,0 +1,14 @@
+.build/
+.swiftpm/
+*.xcodeproj
+.DS_Store
+# Real footage and rides contain locations. Never commit them.
+/Samples/
+/Output/
+*.mp4
+*.MP4
+*.mov
+*.insv
+*.lrv
+*.gpx
+*.fit
